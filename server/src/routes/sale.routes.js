@@ -1,10 +1,12 @@
 import { Router } from "express";
-import { postSale } from "../controllers/sale.controller.js";
+import { getSale, getSales, postSale } from "../controllers/sale.controller.js";
 import { validate } from "../middlewares/validate.js";
-import { createSaleSchema } from "../validators/sale.validator.js";
+import { createSaleSchema, listSalesSchema } from "../validators/sale.validator.js";
 
 const router = Router();
 
+router.get("/", validate(listSalesSchema, "query"), getSales);
+router.get("/:id", getSale);
 router.post("/", validate(createSaleSchema), postSale);
 
 export default router;

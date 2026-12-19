@@ -1,6 +1,19 @@
 import * as saleService from "../services/sale.service.js";
+import { parseId } from "../utils/parseId.js";
 
 export const postSale = async (req, res) => {
     const sale = await saleService.createSale(req.body);
     res.status(201).json(sale);
+};
+
+// listar ventas (filtros ya validados por el middleware)
+export const getSales = async (req, res) => {
+    const sales = await saleService.listSales(req.validQuery);
+    res.json(sales);
+};
+
+// ver una venta por id
+export const getSale = async (req, res) => {
+    const sale = await saleService.getSaleById(parseId(req.params.id));
+    res.json(sale);
 };

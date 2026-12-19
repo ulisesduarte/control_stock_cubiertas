@@ -112,3 +112,44 @@ export const createSale = async (data) => {
         return sale;
     });
 };
+
+// shortcut: Argentina usa UTC-3 fijo (sin horario de verano); si vuelve el horario de verano, usar una librería de zonas horarias
+const AR_OFFSET = "-03:00";
+
+// listar ventas, de la más nueva a la más vieja, opcionalmente entre dos fechas
+// shortcut: sin paginación, alcanza mientras el volumen sea de un local; paginar si la lista se vuelve lenta
+export const listSales = async ({ from, to }) => {
+    const date = {};
+    if (from) date.gte = new Date(`${from}T00:00:00.000${AR_OFFSET}`); // desde el inicio de ese día
+    if (to) date.lte = new Date(`${to}T23:59:59.999${AR_OFFSET}`);     // hasta el final de ese día
+
+    return prisma.sale.findMany({
+        where: { date },
+        orderBy: { date: "desc" },
+        include: {
+            customer: { select: { id: true, name: true } },
+            _count: { select: { items: true } },
+        },
+    });
+};
+
+// ver una venta con sus ítems, el producto de cada ítem y el cliente
+export const getSaleById = async (id) => {
+    const sale = await prisma.sale.findUnique({
+        where: { id },
+        include: {
+            customer: true,
+            items: {
+                include: {
+                    product: {
+                        select: { sku: true, brand: true, model: true, width: true, aspectRatio: true, rimSize: true },
+                    },
+                },
+            },
+        },
+    });
+    if (!sale) {
+        throw new AppError("Venta no encontrada", 404);
+    }
+    return sale;
+};

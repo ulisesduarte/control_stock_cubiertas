@@ -14,3 +14,9 @@ export const createSaleSchema = z.object({
     .array(saleItemSchema)
     .min(1, { message: "La venta debe tener al menos un ítem" }),
 });
+
+// filtros de GET /sales: fechas opcionales en formato AAAA-MM-DD (ej: 2026-12-19)
+export const listSalesSchema = z.object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+});
