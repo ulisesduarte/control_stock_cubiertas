@@ -24,6 +24,6 @@ export const patchProduct = async(req,res) => {
 }
 
 export const removeProduct = async(req,res) => {
-    const product = productService.deactiveProduct(parseId(req.params.id));
+    const product = await productService.deactiveProduct(parseId(req.params.id));
     res.json(product);
 }

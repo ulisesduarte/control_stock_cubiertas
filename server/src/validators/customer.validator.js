@@ -7,7 +7,7 @@ const baseFields = {
     documentId: optionalText,
     phone: optionalText,
     email: z.email().nullish(),
-    adress: optionalText,
+    address: optionalText,
 }
 
 const customerType = z.enum(["PARTICULAR", "GOMERIA", "FLOTA"]);
