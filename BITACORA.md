@@ -1,0 +1,103 @@
+# Bitácora de cubiertas-app
+
+Registro del plan, lo hecho, las decisiones y lo pendiente. Se actualiza en cada paso.
+
+**Qué es:** backend para una gomería/venta de cubiertas. Controla el stock con su costo de compra,
+registra ventas (forma de pago, cliente) y permite calcular ganancias por período.
+
+**Stack:** Node 24 · Express 5 · Prisma 7 + PostgreSQL · Zod 4
+
+---
+
+## Convenciones
+
+- **Commits:** `Fase N: descripción en español`. Solo figura la autora del repo, sin coautores.
+- **Capas:** ruta → validador (Zod) → controller → service → base de datos.
+  - El controller solo recibe y responde. La lógica va en el service.
+  - Los errores de negocio se lanzan con `AppError(mensaje, status)` y `errorHandler` los responde.
+- **Nada se borra:** productos y clientes se desactivan (`active: false`) y las ventas se anulan (`ANULADA`).
+- **Plata:** siempre `Decimal(12,2)`, nunca números comunes de JavaScript. En el JSON los importes llegan como texto (`"72000"`).
+- **Fechas:** la base guarda en UTC. Los filtros por día usan la hora de Argentina (`-03:00`).
+- **`shortcut:`:** comentario que marca un atajo con un límite conocido y dice cuándo mejorarlo.
+
+---
+
+## Plan por fases
+
+| Fase | Objetivo | Estado |
+|---|---|---|
+| 0. Fundamentos | Express, .env, Git, conexión a PostgreSQL | ✅ |
+| 1. Modelado | Prisma 7, tablas, relaciones, migraciones | ✅ |
+| 2. CRUD base | Productos y clientes, validación (Zod), errores centralizados | ✅ |
+| 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | 🔄 en curso |
+| 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | pendiente |
+| 5. Analítica | Ganancia por período, más vendidos, stock crítico, ventas por cliente | pendiente |
+| 6. Excel | Reportes .xlsx desde el backend | pendiente |
+| 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | pendiente |
+| 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
+
+### Fase 3: pasos
+
+| # | Paso | Estado | Commit |
+|---|---|---|---|
+| — | Ingresos y ajustes de stock con costo promedio ponderado | ✅ | `4716d63` |
+| — | Crear ventas (transacción, bloqueo, snapshot de precios) | ✅ | `c6887ed` |
+| — | Correcciones de la revisión técnica | ✅ | `42bf821` |
+| 1 | Listar y ver ventas, con filtro de fechas en hora argentina | ✅ | `21cec20` |
+| 2 | Anular ventas (devuelve stock, movimiento ANULACION) | ✅ | `e2f7fb5` |
+| 3 | Historial de movimientos de stock por producto | ✅ | (hash en el próximo paso) |
+| 4 | Arreglos chicos (ver abajo) | pendiente | |
+| 5 | Primer test automático (`node:test`): venta y anulación | pendiente | |
+
+**Paso 4, arreglos chicos:**
+- Las ventas guardan `unitCost` en su movimiento `VENTA` (hoy queda `null`).
+- Sacar `costPrice` de la edición de producto: el costo cambia solo con ingresos.
+- Sacar el parámetro `data` que sobra en `deactiveCustomer`.
+
+---
+
+## Endpoints
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/health` | Estado del servidor y de la base |
+| GET | `/api/products` | Lista los productos activos |
+| GET | `/api/products/:id` | Un producto |
+| POST | `/api/products` | Crea un producto (si trae stock, crea un INGRESO "Stock inicial") |
+| PATCH | `/api/products/:id` | Edita un producto |
+| DELETE | `/api/products/:id` | Desactiva un producto |
+| POST | `/api/products/:id/ingresses` | Ingreso de mercadería: suma stock y recalcula el costo promedio |
+| POST | `/api/products/:id/adjustments` | Ajuste de stock (+/-) con motivo |
+| GET | `/api/products/:id/movements` | Historial de stock del producto |
+| GET | `/api/customers` | Lista los clientes activos |
+| GET | `/api/customers/:id` | Un cliente |
+| POST | `/api/customers` | Crea un cliente |
+| PATCH | `/api/customers/:id` | Edita un cliente |
+| DELETE | `/api/customers/:id` | Desactiva un cliente |
+| GET | `/api/sales?from=AAAA-MM-DD&to=AAAA-MM-DD` | Lista ventas (fechas opcionales, hora AR) |
+| GET | `/api/sales/:id` | Una venta con ítems, productos y cliente |
+| POST | `/api/sales` | Crea una venta |
+| POST | `/api/sales/:id/cancel` | Anula una venta |
+
+---
+
+## Decisiones técnicas (y por qué)
+
+- **Snapshot de precios:** cada `SaleItem` guarda su `unitPrice` y `unitCost`. Así la ganancia de una venta vieja no cambia si después se actualizan los precios.
+- **Costo promedio ponderado** (`weightedCost` en `stock.service.js`): al entrar mercadería se mezcla el costo del stock que ya había con el de lo que entra. Ejemplo: 3 a $50.000 + 2 a $60.000 = $54.000 c/u. Se usa en ingresos y en anulaciones, que devuelven las cubiertas con el costo que tenían al venderse.
+- **Transacciones:** venta, anulación, ingreso y ajuste pasan "todo o nada" (`prisma.$transaction`).
+- **Bloqueo de filas (`FOR UPDATE`):** evita que dos operaciones simultáneas lean el mismo stock y lo pisen. En la anulación también se bloquea la venta, para que no se anule dos veces.
+- **Bloquear en orden de id:** evita deadlocks, que es cuando dos operaciones quedan esperándose para siempre.
+- **La suma de movimientos = stock:** `StockMovement` registra todo con signo (+ entra, − sale). Sirve para auditar. Verificado el 2026-12-20 con los 3 productos.
+- **`validate(schema, "query")`:** en Express 5 `req.query` es de solo lectura, por eso los filtros validados van a `req.validQuery`.
+- **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
+
+---
+
+## Pendientes conocidos (para fases futuras)
+
+- **Fase 4:** usuarios y roles. Guardar quién vendió, anuló o ajustó. Que el empleado no vea costos ni ganancias. Hoy cualquiera puede hacer todo.
+- **Fase 5:** contar solo las ventas `COMPLETADA`. Ganancia = Σ (precio − costo) × cantidad − descuento. Agregar **gastos** (alquiler, sueldos…) para ver la ganancia neta y si hubo pérdida.
+- **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
+- **Paginación** en listados (marcado con `shortcut:`).
+- **Horario de verano:** si Argentina lo vuelve a usar, cambiar `AR_OFFSET` en `sale.service.js`.
