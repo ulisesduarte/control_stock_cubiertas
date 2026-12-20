@@ -105,6 +105,7 @@ export const createSale = async (data) => {
                     productId,
                     type: "VENTA",
                     quantity: -quantity,
+                    unitCost: productById.get(productId).costPrice,
                     saleId: sale.id,
                 },
             });

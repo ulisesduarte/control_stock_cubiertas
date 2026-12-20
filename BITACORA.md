@@ -45,14 +45,15 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | — | Correcciones de la revisión técnica | ✅ | `42bf821` |
 | 1 | Listar y ver ventas, con filtro de fechas en hora argentina | ✅ | `21cec20` |
 | 2 | Anular ventas (devuelve stock, movimiento ANULACION) | ✅ | `e2f7fb5` |
-| 3 | Historial de movimientos de stock por producto | ✅ | (hash en el próximo paso) |
-| 4 | Arreglos chicos (ver abajo) | pendiente | |
+| 3 | Historial de movimientos de stock por producto | ✅ | `cb5a566` |
+| 4 | Arreglos chicos (ver abajo) | ✅ | (hash en el próximo paso) |
 | 5 | Primer test automático (`node:test`): venta y anulación | pendiente | |
 
 **Paso 4, arreglos chicos:**
-- Las ventas guardan `unitCost` en su movimiento `VENTA` (hoy queda `null`).
-- Sacar `costPrice` de la edición de producto: el costo cambia solo con ingresos.
-- Sacar el parámetro `data` que sobra en `deactiveCustomer`.
+- Las ventas guardan `unitCost` en su movimiento `VENTA` (antes quedaba `null`). Las ventas anteriores siguen en `null`.
+- Cambiar el costo a mano (`PATCH` con `costPrice`) **sigue permitido**, porque es la única forma de corregir un costo mal cargado. Pero ahora deja un movimiento `AJUSTE` de cantidad 0 con el motivo `Cambio de costo: X → Y`.
+  - Plan original: prohibirlo. Se descartó porque los ajustes de stock no cambian el costo, así que un error de carga no se podría corregir.
+- Se sacó el parámetro `data` que sobraba en `deactiveCustomer`.
 
 ---
 
@@ -90,6 +91,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 - **Bloquear en orden de id:** evita deadlocks, que es cuando dos operaciones quedan esperándose para siempre.
 - **La suma de movimientos = stock:** `StockMovement` registra todo con signo (+ entra, − sale). Sirve para auditar. Verificado el 2026-12-20 con los 3 productos.
 - **`validate(schema, "query")`:** en Express 5 `req.query` es de solo lectura, por eso los filtros validados van a `req.validQuery`.
+- **Cambio de costo con registro:** editar `costPrice` deja un `AJUSTE` de cantidad 0 en el historial. No altera el stock (la suma de movimientos sigue dando el stock), pero deja asentado cuándo y de cuánto a cuánto cambió.
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
 ---

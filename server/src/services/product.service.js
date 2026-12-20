@@ -42,8 +42,31 @@ export const getProductById = async(id) => {
     return product;
 }
 
+// editar un producto; si cambia el costo, queda registrado en el historial de stock
 export const updateProduct = async(id, data) => {
-    return prisma.product.update({ where: {id}, data});
+    return prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${id} FOR UPDATE`;
+        const before = await tx.product.findUnique({ where: {id} });
+        if(!before){
+            throw new AppError("Producto no encontrado", 404);
+        }
+
+        const product = await tx.product.update({ where: {id}, data});
+
+        // movimiento de cantidad 0: no cambia el stock, solo deja asentado cuándo y de cuánto a cuánto cambió el costo
+        if(!before.costPrice.equals(product.costPrice)){
+            await tx.stockMovement.create({
+                data: {
+                    productId: id,
+                    type: "AJUSTE",
+                    quantity: 0,
+                    unitCost: product.costPrice,
+                    reason: `Cambio de costo: ${before.costPrice} → ${product.costPrice}`,
+                },
+            });
+        }
+        return product;
+    });
 }
 
 export const deactiveProduct = async(id) => {

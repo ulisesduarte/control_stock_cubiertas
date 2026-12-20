@@ -27,6 +27,6 @@ export const updateCustomer = async(id, data) => {
     return prisma.customer.update({ where: {id}, data});
 }
 
-export const deactiveCustomer = async(id, data) => {
+export const deactiveCustomer = async(id) => {
     return prisma.customer.update( {where: {id}, data: { active: false }});
 }
