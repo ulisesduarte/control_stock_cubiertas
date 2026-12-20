@@ -7,6 +7,14 @@ const lockProduct = async (tx, productId) => {
     await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`;
 }
 
+// costo promedio ponderado: mezcla el costo del stock que ya hay con el de las unidades que entran
+export const weightedCost = (product, quantity, unitCost) =>
+    product.costPrice
+        .times(product.stock)
+        .plus(new Prisma.Decimal(unitCost).times(quantity))
+        .div(product.stock + quantity)
+        .toDecimalPlaces(2);
+
 //registrar el ajuste del stock de un producto
 export const registerAdjustment = async (productId, data) => {
     return prisma.$transaction(async (tx) => {
@@ -52,11 +60,7 @@ export const registerIngress = async (productId, data) => {
     }
 
     const newStock = product.stock + data.quantity;
-    const newCost = product.costPrice
-        .times(product.stock)
-        .plus(new Prisma.Decimal(data.unitCost).times(data.quantity))
-        .div(newStock)
-        .toDecimalPlaces(2);
+    const newCost = weightedCost(product, data.quantity, data.unitCost);
 
     const movement = await tx.stockMovement.create({
         data: {

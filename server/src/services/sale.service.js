@@ -1,6 +1,7 @@
 import prisma from "../config/prisma.js";
 import { Prisma } from "../../generated/prisma/client.ts";
 import { AppError } from "../utils/AppError.js";
+import { weightedCost } from "./stock.service.js";
 
 export const createSale = async (data) => {
     const quantities = new Map();
@@ -152,4 +153,60 @@ export const getSaleById = async (id) => {
         throw new AppError("Venta no encontrada", 404);
     }
     return sale;
+};
+
+// anular una venta: devuelve el stock, deja un movimiento ANULACION por producto y marca la venta ANULADA
+export const cancelSale = async (id) => {
+    return prisma.$transaction(async (tx) => {
+        // bloquea la venta: si dos personas anulan a la vez, la segunda espera y después ve que ya está ANULADA
+        await tx.$queryRaw`SELECT id FROM "Sale" WHERE id = ${id} FOR UPDATE`;
+
+        const sale = await tx.sale.findUnique({ where: { id }, include: { items: true } });
+        if (!sale) {
+            throw new AppError("Venta no encontrada", 404);
+        }
+        if (sale.status === "ANULADA") {
+            throw new AppError("La venta ya está anulada", 409);
+        }
+
+        // bloquea los productos en orden de id, igual que createSale, para que no se traben entre sí
+        const productIds = sale.items.map((item) => item.productId).sort((a, b) => a - b);
+        await tx.$queryRaw`
+        SELECT id FROM "Product"
+        WHERE id IN (${Prisma.join(productIds)})
+        ORDER BY id
+        FOR UPDATE`;
+
+        const products = await tx.product.findMany({ where: { id: { in: productIds } } });
+        const productById = new Map(products.map((p) => [p.id, p]));
+
+        for (const item of sale.items) {
+            const product = productById.get(item.productId);
+
+            // las cubiertas vuelven al stock con el costo que tenían al venderse
+            await tx.product.update({
+                where: { id: item.productId },
+                data: {
+                    stock: { increment: item.quantity },
+                    costPrice: weightedCost(product, item.quantity, item.unitCost),
+                },
+            });
+
+            await tx.stockMovement.create({
+                data: {
+                    productId: item.productId,
+                    type: "ANULACION",
+                    quantity: item.quantity,
+                    unitCost: item.unitCost,
+                    saleId: sale.id,
+                },
+            });
+        }
+
+        return tx.sale.update({
+            where: { id },
+            data: { status: "ANULADA" },
+            include: { items: true },
+        });
+    });
 };

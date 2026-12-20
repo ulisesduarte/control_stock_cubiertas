@@ -17,3 +17,9 @@ export const getSale = async (req, res) => {
     const sale = await saleService.getSaleById(parseId(req.params.id));
     res.json(sale);
 };
+
+// anular una venta
+export const cancelSale = async (req, res) => {
+    const sale = await saleService.cancelSale(parseId(req.params.id));
+    res.json(sale);
+};
