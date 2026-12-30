@@ -80,6 +80,9 @@ model Sale {
   id             Int             @id @default(autoincrement())
   customerId     Int?
   customer       Customer?       @relation(fields: [customerId], references: [id])
+  // quién vendió; vacío en las ventas anteriores a la Fase 4
+  userId         Int?
+  user           User?           @relation(fields: [userId], references: [id], onDelete: Restrict)
   date           DateTime        @default(now())
   paymentMethod  PaymentMethod
   status         SaleStatus      @default(COMPLETADA)
@@ -117,6 +120,9 @@ model StockMovement {
   reason    String?
   saleId    Int?
   sale      Sale?        @relation(fields: [saleId], references: [id])
+  // quién hizo el movimiento; vacío en los anteriores a la Fase 4
+  userId    Int?
+  user      User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
   createdAt DateTime     @default(now())
 
   @@index([productId])
@@ -136,4 +142,7 @@ model User {
   role         Role     @default(EMPLEADO)
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
+
+  sales          Sale[]
+  stockMovements StockMovement[]
 }

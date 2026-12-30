@@ -11,7 +11,8 @@ export const getMovements = async (req, res) => {
 export const postAdjustment = async (req, res) => {
     const result = await stockService.registerAdjustment(
     parseId(req.params.id),
-    req.body
+    req.body,
+    req.user
     );
     res.status(201).json(result);
 };
@@ -20,7 +21,8 @@ export const postAdjustment = async (req, res) => {
 export const postIngress = async (req, res) => {
     const result = await stockService.registerIngress(
     parseId(req.params.id),
-    req.body
+    req.body,
+    req.user
     );
     res.status(201).json(result);
 };

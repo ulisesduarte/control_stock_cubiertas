@@ -81,6 +81,7 @@ export const createSale = async (data, user) => {
         const sale = await tx.sale.create({
             data: {
                 customerId: data.customerId ?? null,
+                userId: user.id,
                 paymentMethod: data.paymentMethod,
                 discount,
                 total,
@@ -115,6 +116,7 @@ export const createSale = async (data, user) => {
                     quantity: -quantity,
                     unitCost: productById.get(productId).costPrice,
                     saleId: sale.id,
+                    userId: user.id,
                 },
             });
         }
@@ -138,17 +140,25 @@ export const listSales = async ({ from, to }) => {
         orderBy: { date: "desc" },
         include: {
             customer: { select: { id: true, name: true } },
+            user: { select: { id: true, name: true } },
             _count: { select: { items: true } },
         },
     });
 };
 
-// ver una venta con sus ítems, el producto de cada ítem y el cliente
+// ver una venta con sus ítems, el producto de cada ítem, el cliente, quién vendió y, si se anuló, quién y cuándo
 export const getSaleById = async (id) => {
     const sale = await prisma.sale.findUnique({
         where: { id },
         include: {
             customer: true,
+            user: { select: { id: true, name: true } },
+            // hay una ANULACION por producto y todas son de la misma persona: alcanza con una
+            stockMovements: {
+                where: { type: "ANULACION" },
+                take: 1,
+                select: { type: true, createdAt: true, user: { select: { id: true, name: true } } },
+            },
             items: {
                 include: {
                     product: {
@@ -165,7 +175,7 @@ export const getSaleById = async (id) => {
 };
 
 // anular una venta: devuelve el stock, deja un movimiento ANULACION por producto y marca la venta ANULADA
-export const cancelSale = async (id) => {
+export const cancelSale = async (id, user) => {
     return prisma.$transaction(async (tx) => {
         // bloquea la venta: si dos personas anulan a la vez, la segunda espera y después ve que ya está ANULADA
         await tx.$queryRaw`SELECT id FROM "Sale" WHERE id = ${id} FOR UPDATE`;
@@ -208,6 +218,7 @@ export const cancelSale = async (id) => {
                     quantity: item.quantity,
                     unitCost: item.unitCost,
                     saleId: sale.id,
+                    userId: user.id,
                 },
             });
         }

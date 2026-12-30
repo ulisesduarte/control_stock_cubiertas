@@ -13,7 +13,7 @@ export const listProducts = async() => {
 }
 
 //crear un producto
-export const createProduct = async(data) => {
+export const createProduct = async(data, user) => {
     //devuelve el producto creado y si el stock es mayor a 0, crea un movimiento de stock inicial
     return prisma.product.create({
         data: {
@@ -25,6 +25,7 @@ export const createProduct = async(data) => {
                         quantity: data.stock,
                         unitCost: data.costPrice,
                         reason: "Stock inicial",
+                        userId: user.id,
                     },
                 }
         // si el stock es 0, no crea un movimiento de stock
@@ -43,7 +44,7 @@ export const getProductById = async(id) => {
 }
 
 // editar un producto; si cambia el costo, queda registrado en el historial de stock
-export const updateProduct = async(id, data) => {
+export const updateProduct = async(id, data, user) => {
     return prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${id} FOR UPDATE`;
         const before = await tx.product.findUnique({ where: {id} });
@@ -62,6 +63,7 @@ export const updateProduct = async(id, data) => {
                     quantity: 0,
                     unitCost: product.costPrice,
                     reason: `Cambio de costo: ${before.costPrice} → ${product.costPrice}`,
+                    userId: user.id,
                 },
             });
         }

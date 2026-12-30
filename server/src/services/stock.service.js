@@ -23,11 +23,12 @@ export const listMovements = async (productId) => {
     return prisma.stockMovement.findMany({
         where: { productId },
         orderBy: { createdAt: "desc" },
+        include: { user: { select: { id: true, name: true } } },
     });
 };
 
 //registrar el ajuste del stock de un producto
-export const registerAdjustment = async (productId, data) => {
+export const registerAdjustment = async (productId, data, user) => {
     return prisma.$transaction(async (tx) => {
     await lockProduct(tx, productId);
 
@@ -47,6 +48,7 @@ export const registerAdjustment = async (productId, data) => {
         type: "AJUSTE",
         quantity: data.quantity,
         reason: data.reason,
+        userId: user.id,
     },
     })
 
@@ -61,7 +63,7 @@ export const registerAdjustment = async (productId, data) => {
 
 
 // registra el ingreso de cada producto y actualiza el stock viejo con el nuevo
-export const registerIngress = async (productId, data) => {
+export const registerIngress = async (productId, data, user) => {
     return prisma.$transaction(async (tx) => {
     await lockProduct(tx, productId);
 
@@ -80,6 +82,7 @@ export const registerIngress = async (productId, data) => {
         quantity: data.quantity,
         unitCost: data.unitCost,
         reason: data.reason,
+        userId: user.id,
         },
     });
 

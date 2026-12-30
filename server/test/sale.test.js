@@ -6,9 +6,12 @@ import { createProduct } from "../src/services/product.service.js";
 import { registerIngress } from "../src/services/stock.service.js";
 import { createSale, cancelSale } from "../src/services/sale.service.js";
 
+let owner;
+
 // cada test arranca con la base vacía, así no depende de lo que dejó otro test
 beforeEach(async () => {
-    await prisma.$executeRaw`TRUNCATE "StockMovement", "SaleItem", "Sale", "Customer", "Product" RESTART IDENTITY CASCADE`;
+    await prisma.$executeRaw`TRUNCATE "StockMovement", "SaleItem", "Sale", "Customer", "Product", "User" RESTART IDENTITY CASCADE`;
+    owner = await prisma.user.create({ data: { name: "Persona A", email: "a@prueba.test", passwordHash: "-", role: "DUENO" } });
 });
 
 // cierra la conexión al terminar, si no el proceso queda abierto
@@ -19,10 +22,10 @@ const newProduct = (stock, costPrice) =>
         sku: "TEST-205-55-16", brand: "Marca", model: "Modelo",
         width: 205, aspectRatio: 55, rimSize: 16, type: "AUTO",
         costPrice, salePrice: 80000, stock, minStock: 0,
-    });
+    }, owner);
 
 const sell = (productId, quantity, discount = 0, role = "DUENO") =>
-    createSale({ paymentMethod: "EFECTIVO", discount, items: [{ productId, quantity }] }, { role });
+    createSale({ paymentMethod: "EFECTIVO", discount, items: [{ productId, quantity }] }, { ...owner, role });
 
 const reload = (id) => prisma.product.findUnique({ where: { id } });
 
@@ -37,7 +40,7 @@ test("vender descuenta el stock y anular lo devuelve", async () => {
     assert.equal(sale.total.toString(), "160000"); // 2 × 80.000
     assert.equal((await reload(product.id)).stock, 3);
 
-    const cancelled = await cancelSale(sale.id);
+    const cancelled = await cancelSale(sale.id, owner);
     assert.equal(cancelled.status, "ANULADA");
 
     const final = await reload(product.id);
@@ -46,18 +49,18 @@ test("vender descuenta el stock y anular lo devuelve", async () => {
     assert.equal(await movementsSum(product.id), 5);
 
     // anular dos veces la misma venta tiene que fallar
-    await assert.rejects(cancelSale(sale.id), { status: 409 });
+    await assert.rejects(cancelSale(sale.id, owner), { status: 409 });
 });
 
 test("anular después de un ingreso a otro precio recalcula el costo promedio", async () => {
     const product = await newProduct(3, 50000);
     const sale = await sell(product.id, 2); // queda 1 a 50.000
 
-    await registerIngress(product.id, { quantity: 1, unitCost: 60000 });
+    await registerIngress(product.id, { quantity: 1, unitCost: 60000 }, owner);
     // (1 × 50.000 + 1 × 60.000) / 2 = 55.000
     assert.equal((await reload(product.id)).costPrice.toString(), "55000");
 
-    await cancelSale(sale.id);
+    await cancelSale(sale.id, owner);
     // vuelven 2 a 50.000: (2 × 55.000 + 2 × 50.000) / 4 = 52.500
     const final = await reload(product.id);
     assert.equal(final.stock, 4);

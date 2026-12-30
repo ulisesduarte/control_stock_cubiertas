@@ -130,3 +130,32 @@ test("el límite de descuento usa el rol del pase, no lo que manda la persona", 
     assert.equal((await call("POST", "/api/sales", tokenFor(employee), sale)).status, 403);
     assert.equal((await call("POST", "/api/sales", tokenFor(owner), sale)).status, 201);
 });
+
+test("cada venta y movimiento guarda a la persona del pase, aunque manden otro userId", async () => {
+    const asOwner = (method, path, body) => call(method, path, tokenFor(owner), body);
+    const { body: product } = await asOwner("POST", "/api/products", {
+        sku: "TEST-1", brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
+        type: "AUTO", costPrice: 50000, salePrice: 80000, stock: 5,
+    });
+    const path = `/api/products/${product.id}`;
+    await asOwner("POST", `${path}/ingresses`, { quantity: 1, unitCost: 50000 });
+    await asOwner("POST", `${path}/adjustments`, { quantity: -1, reason: "Rotura" });
+    await asOwner("PATCH", path, { costPrice: 51000 });
+
+    const sold = await call("POST", "/api/sales", tokenFor(employee), {
+        paymentMethod: "EFECTIVO", items: [{ productId: product.id, quantity: 1 }], userId: owner.id,
+    });
+    assert.equal(sold.status, 201);
+    assert.equal((await asOwner("POST", `/api/sales/${sold.body.id}/cancel`)).status, 200);
+
+    const { body: movements } = await asOwner("GET", `${path}/movements`);
+    assert.deepEqual(movements.map((m) => `${m.type} ${m.quantity} ${m.user.name}`).sort(), [
+        "AJUSTE -1 Persona A", "AJUSTE 0 Persona A", "ANULACION 1 Persona A",
+        "INGRESO 1 Persona A", "INGRESO 5 Persona A", "VENTA -1 Persona B",
+    ]);
+
+    const { body: sale } = await asOwner("GET", `/api/sales/${sold.body.id}`);
+    assert.deepEqual(sale.user, { id: employee.id, name: "Persona B" });
+    assert.deepEqual(sale.stockMovements[0].user, { id: owner.id, name: "Persona A" }); // quién anuló
+    assert.equal((await asOwner("GET", "/api/sales")).body[0].user.name, "Persona B");
+});

@@ -9,7 +9,7 @@ export const getProducts = async (req, res) => {
 
 //crear un producto
 export const postProduct = async (req, res) => {
-    const product = await productService.createProduct(req.body);
+    const product = await productService.createProduct(req.body, req.user);
     res.status(201).json(product);
 }
 
@@ -19,7 +19,7 @@ export const getProduct = async(req,res) => {
 }
 
 export const patchProduct = async(req,res) => {
-    const product = await productService.updateProduct(parseId(req.params.id), req.body);
+    const product = await productService.updateProduct(parseId(req.params.id), req.body, req.user);
     res.json(product);
 }
 
