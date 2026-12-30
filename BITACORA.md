@@ -65,7 +65,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 3b | Límite de descuento del empleado (10 %) | ✅ | `4493b34` |
 | 3c | Ver usuarios y dar de baja | ✅ | `d34f1c3` |
 | 4 | Guardar qué usuario hizo cada venta y movimiento | ✅ | `3ec1540` |
-| 5 | Ocultar costos al empleado | pendiente | |
+| 4b | Correcciones de la revisión (centavos, mensaje del límite, `.gitignore`) | ✅ | `2628ed1` |
+| 5 | Ocultar costos al empleado | ✅ | (hash en el próximo paso) |
 | 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | pendiente | |
 
 **Permisos:**
@@ -73,6 +74,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | Acción | Dueño | Empleado |
 |---|---|---|
 | Ver productos, vender, ver ventas, cargar y editar clientes | ✅ | ✅ |
+| Ver costos | ✅ | ❌ |
 | Hacer descuentos | ✅ | hasta 10 % |
 | Desactivar o reactivar clientes | ✅ | ❌ |
 | Anular ventas | ✅ | ❌ |
@@ -151,6 +153,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Límite de descuento** (`EMPLOYEE_MAX_DISCOUNT` en `sale.service.js`): sin él, un empleado podía vender a $0 con un descuento del 100 %. Se calcula sobre el total de la venta. El descuento acepta hasta 2 decimales, como la base.
 - **Baja de usuarios:** se desactivan, no se borran, para no perder quién hizo cada cosa. El pase que ya tenían deja de servir al instante. Nadie puede desactivarse a sí mismo. Si dos dueños se dieran de baja entre sí a la vez no quedaría ninguno: se arregla con `npm run create-owner` y otro email.
 - **Quién hizo qué** (`userId` en `Sale` y `StockMovement`): sale siempre del pase, nunca de lo que manda la persona. Quien anuló queda en el movimiento `ANULACION`. Está vacío en lo anterior al paso 4, porque no se registraba. `onDelete: Restrict`: la base no deja borrar a un usuario con historial.
+- **Costos ocultos** (`hideCosts` en `middlewares/auth.js`): al empleado se le sacan `costPrice` y `unitCost` de toda respuesta, en un solo lugar. Las ventas los siguen guardando. **Si se agrega un campo con costos o ganancias y otro nombre, sumarlo a `COST_FIELDS`** o dejar esa ruta solo para el dueño.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
@@ -158,7 +161,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 
 ## Pendientes conocidos (para fases futuras)
 
-- **Fase 4:** falta ocultar los costos al empleado (paso 5) y las protecciones generales (paso 6). También reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
+- **Fase 4:** faltan las protecciones generales (paso 6). También reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
 - **Fase 5:** contar solo las ventas `COMPLETADA`. Ganancia = Σ (precio − costo) × cantidad − descuento. Agregar **gastos** (alquiler, sueldos…) para ver la ganancia neta y si hubo pérdida.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Paginación** en listados (marcado con `shortcut:`).

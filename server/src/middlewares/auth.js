@@ -28,3 +28,15 @@ export const requireOwner = (req, res, next) => {
     }
     next();
 };
+
+const COST_FIELDS = ["costPrice", "unitCost"];
+
+// al empleado no le llegan los costos: se sacan de toda respuesta, así una ruta nueva también queda cubierta
+export const hideCosts = (req, res, next) => {
+    if (req.user.role !== "DUENO") {
+        const sendJson = res.json.bind(res);
+        res.json = (body) =>
+            sendJson(JSON.parse(JSON.stringify(body, (key, value) => (COST_FIELDS.includes(key) ? undefined : value))));
+    }
+    next();
+};

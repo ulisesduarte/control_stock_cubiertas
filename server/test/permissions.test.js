@@ -162,3 +162,30 @@ test("cada venta y movimiento guarda a la persona del pase, aunque manden otro u
     assert.deepEqual(sale.stockMovements[0].user, { id: owner.id, name: "Persona A" }); // quién anuló
     assert.equal((await asOwner("GET", "/api/sales")).body[0].user.name, "Persona B");
 });
+
+test("el empleado no recibe costos en ninguna ruta, y la venta los guarda igual", async () => {
+    const product = await prisma.product.create({ data: {
+        sku: "TEST-1", brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
+        type: "AUTO", costPrice: 51234, salePrice: 80000, stock: 5,
+    } });
+    const customer = await prisma.customer.create({ data: { name: "Cliente" } });
+    const bodies = {
+        "POST /api/sales": { customerId: customer.id, paymentMethod: "EFECTIVO", items: [{ productId: product.id, quantity: 1 }] },
+        "POST /api/customers": { name: "Otro cliente" },
+        "PATCH /api/customers/1": { phone: "123" },
+    };
+    await call("POST", "/api/sales", tokenFor(owner), bodies["POST /api/sales"]); // para que /sales/1 exista
+
+    for (const [method, path] of EVERYONE) {
+        const res = await call(method, path, tokenFor(employee), bodies[`${method} ${path}`]);
+        assert.ok(res.status < 300, `${method} ${path} ${res.status}`);
+        assert.doesNotMatch(JSON.stringify(res.body), /cost|51234/i, `${method} ${path}`);
+    }
+
+    // lo demás llega igual, el dueño ve todo y la venta del empleado guardó el costo
+    const asEmployee = (await call("GET", "/api/products/1", tokenFor(employee))).body;
+    const { costPrice, ...rest } = (await call("GET", "/api/products/1", tokenFor(owner))).body;
+    assert.equal(costPrice, "51234");
+    assert.deepEqual(asEmployee, rest);
+    assert.equal((await call("GET", "/api/sales/2", tokenFor(owner))).body.items[0].unitCost, "51234");
+});
