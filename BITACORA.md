@@ -32,7 +32,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | ✅ |
 | 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ✅ |
 | 5. Analítica | Ganancia por período, más vendidos, ventas por tipo de cliente | ✅ |
-| 6. Excel | Planilla de ventas del dueño y descarga en .xlsx | ✅ (servidor; la pantalla y el botón van en la 7) |
+| 6. Excel | Planilla de ventas del dueño y descarga en .xlsx | ✅ |
 | 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | 🔄 en curso |
 | 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
 
@@ -108,8 +108,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 2 | Cubiertas: ver y buscar; el dueño carga, edita y suma stock | ✅ | `d66603f` |
 | 3 | Clientes: ver, buscar, cargar y editar; el dueño desactiva | ✅ | `7249aaa` |
 | 4 | Vender: cubiertas, cliente, pago, descuento y total | ✅ | `d8acead` |
-| 5 | Ventas: historial por período, detalle y anulación | ✅ | (hash en el próximo paso) |
-| 6 | Reportes: planilla estilo Excel y botón "Crear Excel" | pendiente | |
+| 5 | Ventas: historial por período, detalle y anulación | ✅ | `ac0c894` |
+| 6 | Reportes: resumen, comparación, rankings, planilla estilo Excel y botón "Crear Excel" | ✅ | (hash en el próximo paso) |
 | 7 | Usuarios: alta y baja de empleados | pendiente | |
 
 **Cómo abrir la app:** hacen falta dos terminales, una con `npm run dev` en `server/` y otra con `npm run dev` en `client/`. Después, abrir `http://localhost:5173`. La primera vez, `npm install` en cada carpeta.
@@ -204,6 +204,8 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Pantalla de Vender** (`Sell.jsx`): manda qué cubiertas y cuántas, nunca el precio, que lo pone el servidor. El total de la pantalla es un aviso; el resumen final muestra el que guardó el servidor. Si el servidor no responde, pide revisar el stock antes de repetir, para no vender dos veces.
 - **Límite de descuento:** el número está en `sale.service.js`, que es el que manda, y en `client/src/cart.js`, que solo avisa. Si cambia, cambiar los dos.
 - **Fechas en las pantallas** (`dates.js`): siempre en hora argentina, aunque la compu tenga otra zona horaria.
+- **Pantalla de Reportes** (`Reports.jsx`): solo muestra lo que calcula el servidor, así coincide con el Excel. El Excel baja las fechas elegidas y su resumen usa la misma división (semana, mes o año) que se ve en pantalla.
+- **`useApi.js` y `Period.jsx`:** pedir datos y elegir fechas, compartido por Ventas y Reportes. Los datos se muestran solo si son de las fechas elegidas.
 - **`ListPage.jsx`:** la pantalla con buscador, lista y ventanas que comparten Cubiertas y Clientes. Cada sección le pasa sus propios componentes.
 - **Sesión vencida:** si el servidor responde 401, `api.js` avisa y `App.jsx` vuelve al login con un mensaje.
 - **Importes en los formularios** (`format.js`): se escriben como texto, `80.000` o `80.000,50`. Un campo numérico del navegador leería `80.000` como 80. `80.5` se rechaza porque no se sabe si son miles o centavos.
@@ -221,6 +223,5 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.
 - **Prisma 8:** evaluar la actualización, que corrige las 4 dependencias con fallas.
-- **Apartado del dueño (Fase 7):** planilla con aspecto de Excel, elegir semana, mes o año, y un botón "Crear Excel" que baje lo que se está viendo. Pensado para quien no sabe manejar la app.
 - **Paginación** en listados (marcado con `shortcut:`).
 - **Horario de verano:** si Argentina lo vuelve a usar, cambiar `AR_OFFSET` en `sale.service.js`.

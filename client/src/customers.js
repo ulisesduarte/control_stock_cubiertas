@@ -1,5 +1,7 @@
 import { matches, words } from "./search.js";
 
+export const CUSTOMER_TYPES = { PARTICULAR: "Particular", GOMERIA: "Gomería", FLOTA: "Flota" };
+
 const digits = (text) => (text ?? "").replace(/\D/g, "");
 
 // por nombre, o por teléfono o DNI/CUIT sin importar espacios, puntos o guiones

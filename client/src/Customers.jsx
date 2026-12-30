@@ -1,10 +1,8 @@
 import { api } from "./api.js";
-import { searchCustomers } from "./customers.js";
+import { CUSTOMER_TYPES, searchCustomers } from "./customers.js";
 import Dialog, { Section } from "./Dialog.jsx";
 import { ConfirmForm, Field, Form, Select } from "./Form.jsx";
 import ListPage from "./ListPage.jsx";
-
-const TYPES = { PARTICULAR: "Particular", GOMERIA: "Gomería", FLOTA: "Flota" };
 
 export default function Customers({ isOwner }) {
     return (
@@ -40,7 +38,7 @@ function CustomerList({ items, onOpen }) {
                     <tr key={c.id} className="border-t border-taller max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:gap-x-3 max-lg:p-3 lg:*:px-4 lg:*:py-3">
                         <td className="wrap-anywhere">
                             <span className="block text-xl font-bold">{c.name}</span>
-                            {TYPES[c.type]}
+                            {CUSTOMER_TYPES[c.type]}
                         </td>
                         <td className="text-lg whitespace-nowrap">
                             {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className="underline">{c.phone}</a>}
@@ -62,7 +60,7 @@ function CustomerFields({ customer }) {
     return (
         <div className="grid grid-cols-2 gap-4">
             <Field label="Nombre" name="name" minLength="3" defaultValue={customer?.name} className="col-span-2" />
-            <Select label="Tipo" name="type" options={TYPES} defaultValue={customer?.type} />
+            <Select label="Tipo" name="type" options={CUSTOMER_TYPES} defaultValue={customer?.type} />
             <Field label="Teléfono (opcional)" name="phone" type="tel" required={false} defaultValue={customer?.phone} />
             <Field label="DNI o CUIT (opcional)" name="documentId" required={false} defaultValue={customer?.documentId} className="max-sm:col-span-2" />
             <Field label="Email (opcional)" name="email" type="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Escribilo así: nombre@correo.com" required={false} defaultValue={customer?.email} className="max-sm:col-span-2" />

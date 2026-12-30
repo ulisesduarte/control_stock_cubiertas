@@ -1,66 +1,33 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "./api.js";
-import { formatDateTime, periodRange, PERIODS } from "./dates.js";
+import { formatDateTime, isReversed, rangeQuery } from "./dates.js";
 import Dialog, { Section } from "./Dialog.jsx";
-import { ConfirmForm, Field, Select } from "./Form.jsx";
+import { ConfirmForm } from "./Form.jsx";
 import { formatMoney, PAYMENTS } from "./format.js";
+import { LoadState, PeriodPicker, startPeriod } from "./Period.jsx";
 import { tireName } from "./tires.js";
+import { useApi } from "./useApi.js";
 
 export default function Sales({ isOwner }) {
-    const [period, setPeriod] = useState("month");
-    const [range, setRange] = useState(() => periodRange("month"));
-    const [sales, setSales] = useState(null);
-    const [error, setError] = useState("");
-    const [version, setVersion] = useState(0); // al sumarle 1 se vuelve a pedir la lista
+    const [range, setRange] = useState(() => startPeriod("month"));
     const [open, setOpen] = useState(null); // id de la venta abierta
     const [done, setDone] = useState("");
-
-    const { from, to } = range;
-    const reversed = from && to && from > to;
-
-    useEffect(() => {
-        if (reversed) return;
-        let current = true; // si cambia el período antes de que llegue la respuesta, esa respuesta se descarta
-        setError("");
-        api(`/sales?${new URLSearchParams(Object.entries({ from, to }).filter(([, day]) => day))}`)
-            .then((list) => current && setSales(list))
-            .catch((err) => current && setError(err.message));
-        return () => { current = false; };
-    }, [from, to, reversed, version]);
-
-    const choose = (value) => {
-        setPeriod(value);
-        if (value !== "custom") setRange(periodRange(value));
-    };
+    const { data: sales, reload, ...state } = useApi(!isReversed(range) && `/sales?${rangeQuery(range)}`);
     const valid = sales?.filter((sale) => sale.status !== "ANULADA");
 
     return (
         <>
-            <div className="mt-5 flex flex-wrap items-end gap-3">
-                <Select label="Período" options={PERIODS} value={period} onChange={(e) => choose(e.target.value)} className="w-48" />
-                {period === "custom" && <>
-                    <Field label="Desde" type="date" required={false} value={from} onChange={(e) => setRange({ from: e.target.value, to })} className="w-44" />
-                    <Field label="Hasta" type="date" required={false} value={to} onChange={(e) => setRange({ from, to: e.target.value })} className="w-44" />
-                </>}
-            </div>
+            <div className="mt-5"><PeriodPicker value={range} onChange={setRange} /></div>
             <p role="status" className={done && "mt-4 rounded-md bg-franja px-4 py-3 text-lg"}>{done}</p>
-
-            {reversed && <p role="alert" className="mt-6 text-lg text-alerta">La fecha “Desde” tiene que ser anterior a “Hasta”.</p>}
-            {error && (
-                <p role="alert" className="mt-6 text-lg text-alerta">
-                    {error} <button onClick={() => setVersion(version + 1)} className="underline">Probar de nuevo</button>
+            <LoadState {...state} reload={reload} />
+            {sales?.length === 0 && <p className="mt-6 text-lg text-gris">No hay ventas en estas fechas.</p>}
+            {sales?.length > 0 && <>
+                <p className="mt-6 text-lg">
+                    <strong>{valid.length === 1 ? "1 venta" : `${valid.length} ventas`}</strong> por <strong>{formatMoney(valid.reduce((sum, sale) => sum + Number(sale.total), 0))}</strong>
+                    {valid.length < sales.length && <span className="text-gris"> (sin contar las anuladas)</span>}
                 </p>
-            )}
-            {!sales && !error && <p className="mt-6 text-lg text-gris">Cargando…</p>}
-            {sales && !error && !reversed && (sales.length === 0
-                ? <p className="mt-6 text-lg text-gris">No hay ventas en estas fechas.</p>
-                : <>
-                    <p className="mt-6 text-lg">
-                        <strong>{valid.length === 1 ? "1 venta" : `${valid.length} ventas`}</strong> por <strong>{formatMoney(valid.reduce((sum, sale) => sum + Number(sale.total), 0))}</strong>
-                        {valid.length < sales.length && <span className="text-gris"> (sin contar las anuladas)</span>}
-                    </p>
-                    <SaleList sales={sales} onOpen={(id) => { setDone(""); setOpen(id); }} />
-                </>)}
+                <SaleList sales={sales} onOpen={(id) => { setDone(""); setOpen(id); }} />
+            </>}
 
             {open && (
                 <SaleDetail
@@ -70,7 +37,7 @@ export default function Sales({ isOwner }) {
                     onCancelled={() => {
                         setOpen(null);
                         setDone(`Anulaste la venta ${open}. Las cubiertas volvieron al stock.`);
-                        setVersion(version + 1);
+                        reload();
                     }}
                 />
             )}
@@ -118,9 +85,7 @@ function SaleList({ sales, onOpen }) {
 }
 
 function SaleDetail({ id, isOwner, onClose, onCancelled }) {
-    const [sale, setSale] = useState(null);
-    const [error, setError] = useState("");
-    useEffect(() => { api(`/sales/${id}`).then(setSale, (err) => setError(err.message)); }, [id]);
+    const { data: sale, ...state } = useApi(`/sales/${id}`);
 
     const cancel = async () => {
         await api(`/sales/${id}/cancel`, { method: "POST" });
@@ -129,8 +94,7 @@ function SaleDetail({ id, isOwner, onClose, onCancelled }) {
 
     return (
         <Dialog title={`Venta ${id}`} onClose={onClose}>
-            {error && <p role="alert" className="mt-4 text-alerta">{error}</p>}
-            {!sale && !error && <p className="mt-4 text-gris">Cargando…</p>}
+            <LoadState {...state} />
             {sale && <SaleData sale={sale} isOwner={isOwner} />}
             {sale && isOwner && sale.status !== "ANULADA" && (
                 <div className="mt-5 border-t border-gris/40">
