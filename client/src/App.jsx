@@ -1,22 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { clearSession, getSession, saveSession } from "./api.js";
 import Layout from "./Layout.jsx";
 import Login from "./Login.jsx";
 
-const KEY = "session";
-
 export default function App() {
-    // sessionStorage: la sesión aguanta una recarga y se borra al cerrar la pestaña, por si la compu es compartida
-    const [session, setSession] = useState(() => JSON.parse(sessionStorage.getItem(KEY)));
+    const [session, setSession] = useState(getSession);
+    const [notice, setNotice] = useState("");
 
     const login = (data) => {
-        sessionStorage.setItem(KEY, JSON.stringify(data));
+        saveSession(data);
         setSession(data);
+        setNotice("");
     };
-    const logout = () => {
-        sessionStorage.removeItem(KEY);
+    const logout = (message = "") => {
+        clearSession();
         window.location.hash = "";
         setSession(null);
+        setNotice(message);
     };
 
-    return session ? <Layout user={session.user} onLogout={logout} /> : <Login onLogin={login} />;
+    useEffect(() => {
+        const expired = () => logout("Tu sesión venció. Entrá de nuevo para seguir.");
+        window.addEventListener("session-expired", expired);
+        return () => window.removeEventListener("session-expired", expired);
+    }, []);
+
+    return session ? <Layout user={session.user} onLogout={() => logout()} /> : <Login notice={notice} onLogin={login} />;
 }

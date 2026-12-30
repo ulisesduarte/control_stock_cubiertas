@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
+import Products from "./Products.jsx";
 
 const SECTIONS = [
     { id: "vender", name: "Vender", about: "Acá vas a elegir las cubiertas, el cliente y la forma de pago." },
     { id: "ventas", name: "Ventas", about: "Acá vas a ver el historial de ventas." },
-    { id: "cubiertas", name: "Cubiertas", about: "Acá vas a ver y buscar las cubiertas y su stock." },
+    { id: "cubiertas", name: "Cubiertas", Page: Products },
     { id: "clientes", name: "Clientes", about: "Acá vas a cargar los clientes con su teléfono." },
     { id: "reportes", name: "Reportes", about: "Acá vas a ver la planilla de ventas y crear el Excel.", owner: true },
     { id: "usuarios", name: "Usuarios", about: "Acá vas a crear empleados y darlos de baja.", owner: true },
@@ -53,9 +54,11 @@ export default function Layout({ user, onLogout }) {
                 </div>
             </header>
 
-            <main className="p-6 md:p-10">
+            <main className="min-w-0 p-4 md:p-10">
                 <h1 className="text-3xl font-bold">{current.name}</h1>
-                <p className="mt-3 max-w-prose text-lg text-gris">{current.about} Esta pantalla todavía no está hecha.</p>
+                {current.Page
+                    ? <current.Page isOwner={isOwner} />
+                    : <p className="mt-3 max-w-prose text-lg text-gris">{current.about} Esta pantalla todavía no está hecha.</p>}
             </main>
         </div>
     );
