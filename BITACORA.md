@@ -31,8 +31,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 2. CRUD base | Productos y clientes, validación (Zod), errores centralizados | ✅ |
 | 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | ✅ |
 | 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ✅ |
-| 5. Analítica | Ganancia por período, más vendidos, stock crítico, ventas por cliente | 🔄 en curso |
-| 6. Excel | Reportes .xlsx desde el backend | pendiente |
+| 5. Analítica | Ganancia por período, más vendidos, ventas por tipo de cliente | ✅ |
+| 6. Excel | Reportes .xlsx desde el backend | **siguiente** |
 | 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | pendiente |
 | 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
 
@@ -91,8 +91,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 1 | Resumen de un período: ventas, costo y ganancia | ✅ | `50719a6` |
 | 2 | Gastos y ganancia neta | postergado (ver Pendientes) | |
 | 3 | Mes a mes y semana a semana | ✅ | `16ecc63` |
-| 4 | Rankings: cubierta, marca, forma de pago, tipo de cliente | ✅ | (hash en el próximo paso) |
-| 5 | Stock crítico | pendiente | |
+| 4 | Rankings: cubierta, marca, forma de pago, tipo de cliente | ✅ | `3ff1bdf` |
+| 5 | Stock crítico (lista de cubiertas a reponer) | descartado: se compra para vender, no para acumular. También se sacó el campo `minStock` | (hash en el próximo paso) |
 
 ---
 

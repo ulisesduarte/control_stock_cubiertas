@@ -15,7 +15,7 @@ beforeEach(async () => {
     owner = await prisma.user.create({ data: { name: "Persona A", email: "a@prueba.test", passwordHash: "-", role: "DUENO" } });
     product = await createProduct({
         sku: "TEST-1", brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
-        type: "AUTO", costPrice: 50000, salePrice: 80000, stock: 20, minStock: 0,
+        type: "AUTO", costPrice: 50000, salePrice: 80000, stock: 20,
     }, owner);
 });
 
@@ -94,7 +94,7 @@ test("el reporte por períodos valida la agrupación y las fechas", () => {
 test("rankings: agrupan bien, reparten el descuento y suman lo mismo que el resumen", async () => {
     const other = (sku, brand, salePrice) => createProduct({
         sku, brand, model: "Otro", width: 185, aspectRatio: 65, rimSize: 15,
-        type: "AUTO", costPrice: 10000, salePrice, stock: 20, minStock: 0,
+        type: "AUTO", costPrice: 10000, salePrice, stock: 20,
     }, owner);
     const sameBrand = await other("TEST-2", "MARCA", 40000); // misma marca escrita distinto
     const free = await other("TEST-3", "Otra  Marca", 0); // regalo: no tiene que romper la cuenta

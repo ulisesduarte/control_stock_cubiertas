@@ -21,7 +21,7 @@ const newProduct = (stock, costPrice) =>
     createProduct({
         sku: "TEST-205-55-16", brand: "Marca", model: "Modelo",
         width: 205, aspectRatio: 55, rimSize: 16, type: "AUTO",
-        costPrice, salePrice: 80000, stock, minStock: 0,
+        costPrice, salePrice: 80000, stock,
     }, owner);
 
 const sell = (productId, quantity, discount = 0, role = "DUENO") =>
