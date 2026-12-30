@@ -4,7 +4,7 @@ import { AppError } from "../utils/AppError.js";
 import { weightedCost } from "./stock.service.js";
 
 // descuento máximo que puede hacer un empleado, en % del subtotal
-const EMPLOYEE_MAX_DISCOUNT = 10;
+const EMPLOYEE_MAX_DISCOUNT = 10; // la pantalla avisa con el mismo número: client/src/cart.js
 
 // user es quien vende, sale del pase y no de lo que manda la persona
 export const createSale = async (data, user) => {

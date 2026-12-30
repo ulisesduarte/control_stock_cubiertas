@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
 import Customers from "./Customers.jsx";
 import Products from "./Products.jsx";
+import Sell from "./Sell.jsx";
 
 const SECTIONS = [
-    { id: "vender", name: "Vender", about: "Acá vas a elegir las cubiertas, el cliente y la forma de pago." },
+    { id: "vender", name: "Vender", Page: Sell },
     { id: "ventas", name: "Ventas", about: "Acá vas a ver el historial de ventas." },
     { id: "cubiertas", name: "Cubiertas", Page: Products },
     { id: "clientes", name: "Clientes", Page: Customers },

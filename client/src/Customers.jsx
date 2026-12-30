@@ -80,8 +80,12 @@ const saveCustomer = (path, method, fields) => {
     });
 };
 
-function NewCustomer({ onClose, onDone }) {
-    const submit = async (fields) => onDone(`Cargaste a ${(await saveCustomer("/customers", "POST", fields)).name}.`);
+// también se abre desde Vender, que usa el cliente recién creado
+export function NewCustomer({ onClose, onDone }) {
+    const submit = async (fields) => {
+        const customer = await saveCustomer("/customers", "POST", fields);
+        onDone(`Cargaste a ${customer.name}.`, customer);
+    };
     return (
         <Dialog title="Cargar cliente" onClose={onClose}>
             <Form button="Cargar cliente" onSubmit={submit} className="mt-5"><CustomerFields /></Form>
