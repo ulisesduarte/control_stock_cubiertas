@@ -107,8 +107,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 1 | Base de las pantallas, login y menú según el rol | ✅ | `91174a3` |
 | 2 | Cubiertas: ver y buscar; el dueño carga, edita y suma stock | ✅ | `d66603f` |
 | 3 | Clientes: ver, buscar, cargar y editar; el dueño desactiva | ✅ | `7249aaa` |
-| 4 | Vender: cubiertas, cliente, pago, descuento y total | ✅ | (hash en el próximo paso) |
-| 5 | Ventas: historial y anulación | pendiente | |
+| 4 | Vender: cubiertas, cliente, pago, descuento y total | ✅ | `d8acead` |
+| 5 | Ventas: historial por período, detalle y anulación | ✅ | (hash en el próximo paso) |
 | 6 | Reportes: planilla estilo Excel y botón "Crear Excel" | pendiente | |
 | 7 | Usuarios: alta y baja de empleados | pendiente | |
 
@@ -130,7 +130,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 - **Permisos** (`server/test/permissions.test.js`): cada ruta con cada rol, sin pase, y con pases vencidos o falsos. Al agregar una ruta, sumarla a la lista del test.
 - **Protecciones** (`server/test/security.test.js`): el login se frena después de 10 intentos fallidos; CORS y encabezados de seguridad.
 - **Reportes** (`server/test/report.test.js`): ganancia con descuento, anuladas, cambio de costo posterior, pérdida, período vacío, corte del día en hora argentina, y que el Excel tenga lo mismo que la planilla.
-- **Pantallas** (`client/test/`, con `npm test` desde `client/`): los buscadores de cubiertas y de clientes, la lectura de importes y la cuenta del total de una venta.
+- **Pantallas** (`client/test/`, con `npm test` desde `client/`): los buscadores de cubiertas y de clientes, la lectura de importes, la cuenta del total de una venta y los períodos en hora argentina.
 - Los archivos corren de a uno (`--test-concurrency=1`) porque comparten la base.
 - En los tres de ventas se verifica la regla de oro: la suma de movimientos = stock.
 
@@ -203,6 +203,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Pantallas** (`client/`): Vite le pasa al servidor lo que empieza con `/api`, así la pantalla no necesita saber su dirección. La sesión se guarda en `sessionStorage`: aguanta una recarga y se borra al cerrar la pestaña. El menú según el rol es solo comodidad; el permiso lo controla el servidor. La letra es Bahnschrift, que ya viene con Windows.
 - **Pantalla de Vender** (`Sell.jsx`): manda qué cubiertas y cuántas, nunca el precio, que lo pone el servidor. El total de la pantalla es un aviso; el resumen final muestra el que guardó el servidor. Si el servidor no responde, pide revisar el stock antes de repetir, para no vender dos veces.
 - **Límite de descuento:** el número está en `sale.service.js`, que es el que manda, y en `client/src/cart.js`, que solo avisa. Si cambia, cambiar los dos.
+- **Fechas en las pantallas** (`dates.js`): siempre en hora argentina, aunque la compu tenga otra zona horaria.
 - **`ListPage.jsx`:** la pantalla con buscador, lista y ventanas que comparten Cubiertas y Clientes. Cada sección le pasa sus propios componentes.
 - **Sesión vencida:** si el servidor responde 401, `api.js` avisa y `App.jsx` vuelve al login con un mensaje.
 - **Importes en los formularios** (`format.js`): se escriben como texto, `80.000` o `80.000,50`. Un campo numérico del navegador leería `80.000` como 80. `80.5` se rechaza porque no se sabe si son miles o centavos.
@@ -221,6 +222,5 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.
 - **Prisma 8:** evaluar la actualización, que corrige las 4 dependencias con fallas.
 - **Apartado del dueño (Fase 7):** planilla con aspecto de Excel, elegir semana, mes o año, y un botón "Crear Excel" que baje lo que se está viendo. Pensado para quien no sabe manejar la app.
-- **Pantalla (Fase 7):** mostrar todas las fechas en hora argentina; la API las manda en UTC.
 - **Paginación** en listados (marcado con `shortcut:`).
 - **Horario de verano:** si Argentina lo vuelve a usar, cambiar `AR_OFFSET` en `sale.service.js`.

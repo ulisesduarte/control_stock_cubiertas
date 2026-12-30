@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { searchCustomers } from "./customers.js";
 import Dialog, { Section } from "./Dialog.jsx";
-import { DeactivateForm, Field, Form, Select } from "./Form.jsx";
+import { ConfirmForm, Field, Form, Select } from "./Form.jsx";
 import ListPage from "./ListPage.jsx";
 
 const TYPES = { PARTICULAR: "Particular", GOMERIA: "Gomería", FLOTA: "Flota" };
@@ -107,9 +107,9 @@ function ManageCustomer({ item: customer, isOwner, onClose, onDone }) {
             {isOwner && (
                 <div className="mt-5 border-t border-gris/40">
                     <Section title="Desactivar">
-                        <DeactivateForm button="Desactivar cliente" onSubmit={deactivate}>
+                        <ConfirmForm button="Desactivar cliente" confirm="Sí, quiero desactivar" onSubmit={deactivate}>
                             Deja de aparecer en la lista y no se le puede vender. Sus compras anteriores no se pierden. Desde la app no se puede volver a activar.
-                        </DeactivateForm>
+                        </ConfirmForm>
                     </Section>
                 </div>
             )}

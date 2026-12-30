@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 import Customers from "./Customers.jsx";
 import Products from "./Products.jsx";
+import Sales from "./Sales.jsx";
 import Sell from "./Sell.jsx";
 
 const SECTIONS = [
     { id: "vender", name: "Vender", Page: Sell },
-    { id: "ventas", name: "Ventas", about: "Acá vas a ver el historial de ventas." },
+    { id: "ventas", name: "Ventas", Page: Sales },
     { id: "cubiertas", name: "Cubiertas", Page: Products },
     { id: "clientes", name: "Clientes", Page: Customers },
     { id: "reportes", name: "Reportes", about: "Acá vas a ver la planilla de ventas y crear el Excel.", owner: true },

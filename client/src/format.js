@@ -1,3 +1,5 @@
+export const PAYMENTS = { EFECTIVO: "Efectivo", TARJETA: "Tarjeta", TRANSFERENCIA: "Transferencia" };
+
 const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", trailingZeroDisplay: "stripIfInteger" });
 const amount = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2, useGrouping: "always" });
 

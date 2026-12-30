@@ -1,6 +1,6 @@
 import { api } from "./api.js";
 import Dialog, { Section } from "./Dialog.jsx";
-import { DeactivateForm, Field, Form, IntegerField, MoneyField, Select } from "./Form.jsx";
+import { ConfirmForm, Field, Form, IntegerField, MoneyField, Select } from "./Form.jsx";
 import { formatAmount, formatMoney, parseMoney } from "./format.js";
 import ListPage from "./ListPage.jsx";
 import { searchTires, tireName, tireSize } from "./tires.js";
@@ -164,9 +164,9 @@ function ManageProduct({ item: product, onClose, onDone }) {
                     </Form>
                 </Section>
                 <Section title="Desactivar">
-                    <DeactivateForm button="Desactivar cubierta" onSubmit={deactivate}>
+                    <ConfirmForm button="Desactivar cubierta" confirm="Sí, quiero desactivar" onSubmit={deactivate}>
                         Deja de aparecer en la lista y no se puede vender. Las ventas anteriores no se pierden. Desde la app no se puede volver a activar.
-                    </DeactivateForm>
+                    </ConfirmForm>
                 </Section>
             </div>
         </Dialog>

@@ -4,10 +4,8 @@ import { addToCart, saleTotals } from "./cart.js";
 import { searchCustomers } from "./customers.js";
 import { NewCustomer } from "./Customers.jsx";
 import { Field, Form, IntegerField, MoneyField } from "./Form.jsx";
-import { formatMoney } from "./format.js";
+import { formatMoney, PAYMENTS } from "./format.js";
 import { searchTires, tireName, tireSize } from "./tires.js";
-
-const PAYMENTS = { EFECTIVO: "Efectivo", TARJETA: "Tarjeta", TRANSFERENCIA: "Transferencia" };
 
 export default function Sell({ isOwner }) {
     const [products, setProducts] = useState(null);
