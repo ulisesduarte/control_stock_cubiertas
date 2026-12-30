@@ -8,7 +8,8 @@ const saleItemSchema = z.object({
 export const createSaleSchema = z.object({
     customerId: z.number().int().positive().nullish(),
     paymentMethod: z.enum(["EFECTIVO", "TARJETA", "TRANSFERENCIA"]),
-    discount: z.number().nonnegative().default(0),
+    // la base guarda 2 decimales: con más, el total y el descuento no cerrarían por un centavo
+    discount: z.number().nonnegative().multipleOf(0.01, { message: "Hasta 2 decimales" }).default(0),
     notes: z.string().trim().min(1).nullish(),
     items: z
     .array(saleItemSchema)

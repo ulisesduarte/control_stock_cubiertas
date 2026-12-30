@@ -3,8 +3,8 @@ import { Prisma } from "../../generated/prisma/client.ts";
 import { AppError } from "../utils/AppError.js";
 import { weightedCost } from "./stock.service.js";
 
-// descuento máximo que puede hacer un empleado: 10 % del subtotal
-const EMPLOYEE_MAX_DISCOUNT = 0.1;
+// descuento máximo que puede hacer un empleado, en % del subtotal
+const EMPLOYEE_MAX_DISCOUNT = 10;
 
 // user es quien vende, sale del pase y no de lo que manda la persona
 export const createSale = async (data, user) => {
@@ -73,8 +73,8 @@ export const createSale = async (data, user) => {
             throw new AppError("El descuento no puede superar el subtotal", 400);
         }
         // sin este límite, un empleado podría vender a $0 aunque no pueda cambiar precios
-        if (user.role !== "DUENO" && discount.greaterThan(subtotal.times(EMPLOYEE_MAX_DISCOUNT))) {
-            throw new AppError("Un empleado puede descontar hasta el 10 %", 403);
+        if (user.role !== "DUENO" && discount.greaterThan(subtotal.times(EMPLOYEE_MAX_DISCOUNT).div(100))) {
+            throw new AppError(`Un empleado puede descontar hasta el ${EMPLOYEE_MAX_DISCOUNT} %`, 403);
         }
         const total = subtotal.minus(discount).toDecimalPlaces(2);
 

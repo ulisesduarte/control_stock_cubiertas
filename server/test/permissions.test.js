@@ -129,6 +129,9 @@ test("el límite de descuento usa el rol del pase, no lo que manda la persona", 
     const sale = { paymentMethod: "EFECTIVO", discount: 20000, items: [{ productId: product.id, quantity: 1 }], role: "DUENO" };
     assert.equal((await call("POST", "/api/sales", tokenFor(employee), sale)).status, 403);
     assert.equal((await call("POST", "/api/sales", tokenFor(owner), sale)).status, 201);
+    // fracciones de centavo no
+    assert.equal((await call("POST", "/api/sales", tokenFor(owner), { ...sale, discount: 0.005 })).status, 400);
+    assert.equal((await call("POST", "/api/sales", tokenFor(owner), { ...sale, discount: 8000.01 })).status, 201);
 });
 
 test("cada venta y movimiento guarda a la persona del pase, aunque manden otro userId", async () => {

@@ -64,7 +64,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 3 | Permisos: exigir el JWT y revisar el rol en cada ruta; crear empleados | ✅ | `2912edb` |
 | 3b | Límite de descuento del empleado (10 %) | ✅ | `4493b34` |
 | 3c | Ver usuarios y dar de baja | ✅ | `d34f1c3` |
-| 4 | Guardar qué usuario hizo cada venta y movimiento | ✅ | (hash en el próximo paso) |
+| 4 | Guardar qué usuario hizo cada venta y movimiento | ✅ | `3ec1540` |
 | 5 | Ocultar costos al empleado | pendiente | |
 | 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | pendiente | |
 
@@ -148,8 +148,8 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **`JWT_SECRET`** firma los pases. Está en `.env` (no se sube). Si se cambia, todos tienen que volver a entrar.
 - **Login sin pistas:** mismo mensaje y misma demora si falla el email o la contraseña, para que nadie averigüe quién tiene cuenta.
 - **Cerrado por defecto:** `requireAuth` está en `app.js` antes de todas las rutas. Una ruta nueva nace protegida aunque uno se olvide.
-- **Límite de descuento** (`EMPLOYEE_MAX_DISCOUNT` en `sale.service.js`): sin él, un empleado podía vender a $0 con un descuento del 100 %. Se calcula sobre el total de la venta.
-- **Baja de usuarios:** se desactivan, no se borran, para no perder quién hizo cada cosa. El pase que ya tenían deja de servir al instante. Nadie puede desactivarse a sí mismo, así siempre queda un dueño.
+- **Límite de descuento** (`EMPLOYEE_MAX_DISCOUNT` en `sale.service.js`): sin él, un empleado podía vender a $0 con un descuento del 100 %. Se calcula sobre el total de la venta. El descuento acepta hasta 2 decimales, como la base.
+- **Baja de usuarios:** se desactivan, no se borran, para no perder quién hizo cada cosa. El pase que ya tenían deja de servir al instante. Nadie puede desactivarse a sí mismo. Si dos dueños se dieran de baja entre sí a la vez no quedaría ninguno: se arregla con `npm run create-owner` y otro email.
 - **Quién hizo qué** (`userId` en `Sale` y `StockMovement`): sale siempre del pase, nunca de lo que manda la persona. Quien anuló queda en el movimiento `ANULACION`. Está vacío en lo anterior al paso 4, porque no se registraba. `onDelete: Restrict`: la base no deja borrar a un usuario con historial.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
