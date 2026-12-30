@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Customers from "./Customers.jsx";
+import { PasswordDialog } from "./Password.jsx";
 import Products from "./Products.jsx";
 import Reports from "./Reports.jsx";
 import Sales from "./Sales.jsx";
@@ -26,11 +27,12 @@ const useSection = (sections) => {
     return sections.find((section) => section.id === hash) ?? sections[0];
 };
 
-export default function Layout({ user, onLogout }) {
+export default function Layout({ user, onSession, onLogout }) {
     // esto solo ordena el menú: el permiso de verdad lo controla el servidor en cada pedido
     const isOwner = user.role === "DUENO";
     const sections = SECTIONS.filter((section) => isOwner || !section.owner);
     const current = useSection(sections);
+    const [changingPassword, setChangingPassword] = useState(false);
 
     return (
         <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
@@ -53,11 +55,17 @@ export default function Layout({ user, onLogout }) {
                         {user.name}
                         <span className="block text-sm text-white/70">{isOwner ? "Dueño" : "Empleado"}</span>
                     </p>
-                    <button onClick={onLogout} className="rounded-md border border-white/40 px-3 py-2 outline-franja hover:bg-white/10 md:mt-3 md:w-full">
-                        Cerrar sesión
-                    </button>
+                    <div className="flex flex-wrap justify-end gap-2 md:mt-3 md:flex-col">
+                        <button onClick={() => setChangingPassword(true)} className="rounded-md px-3 py-2 underline outline-franja hover:bg-white/10">
+                            Cambiar contraseña
+                        </button>
+                        <button onClick={onLogout} className="rounded-md border border-white/40 px-3 py-2 outline-franja hover:bg-white/10">
+                            Cerrar sesión
+                        </button>
+                    </div>
                 </div>
             </header>
+            {changingPassword && <PasswordDialog onSession={onSession} onClose={() => setChangingPassword(false)} />}
 
             <main className="min-w-0 p-4 md:p-10">
                 <h1 className="text-3xl font-bold">{current.name}</h1>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { clearSession, getSession, saveSession } from "./api.js";
 import Layout from "./Layout.jsx";
 import Login from "./Login.jsx";
+import { FirstPassword } from "./Password.jsx";
 
 export default function App() {
     const [session, setSession] = useState(getSession);
@@ -25,5 +26,7 @@ export default function App() {
         return () => window.removeEventListener("session-expired", expired);
     }, []);
 
-    return session ? <Layout user={session.user} onLogout={() => logout()} /> : <Login notice={notice} onLogin={login} />;
+    if (!session) return <Login notice={notice} onLogin={login} />;
+    const Page = session.user.mustChangePassword ? FirstPassword : Layout;
+    return <Page user={session.user} onSession={login} onLogout={() => logout()} />;
 }

@@ -31,7 +31,7 @@ test("la contraseña se guarda cifrada y nunca sale en las respuestas", async ()
 });
 
 test("no se repiten emails, aunque cambien las mayúsculas", async () => {
-    const parse = (email) => createUserSchema.parse({ name: "Prueba", email, password: "clave-de-prueba" });
+    const parse = (email) => ({ ...createUserSchema.parse({ name: "Prueba", email }), password: "clave-de-prueba" });
     const first = parse("ana@prueba.test");
     assert.equal(first.role, "EMPLEADO"); // sin aclarar el rol, el de menos permisos
 

@@ -10,7 +10,7 @@ import saleRoutes from "./routes/sale.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import reportRoutes from "./routes/report.routes.js";
-import { requireAuth, hideCosts } from "./middlewares/auth.js";
+import { requireAuth, requireOwnPassword, hideCosts } from "./middlewares/auth.js";
 
 const app = express();
 
@@ -25,7 +25,7 @@ app.use(express.json());
 //rutas de login, productos, clientes y ventas
 app.use("/api/auth", authRoutes);
 //de acá para abajo, todo lo que empiece con /api pide haber iniciado sesión
-app.use("/api", requireAuth, hideCosts);
+app.use("/api", requireAuth, requireOwnPassword, hideCosts);
 app.use("/api/users", userRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/customers", customerRoutes);

@@ -7,8 +7,20 @@ export const getUsers = async (req, res) => {
 };
 
 export const postUser = async (req, res) => {
-    const user = await userService.createUser(req.body);
+    const user = await userService.createWithTemporaryPassword(req.body);
     res.status(201).json(user);
+};
+
+export const postTemporaryPassword = async (req, res) => {
+    const id = parseId(req.params.id);
+    if (id === req.user.id) {
+        throw new AppError("Para tu propia cuenta usá “Cambiar contraseña”", 400);
+    }
+    res.json(await userService.resetPassword(id));
+};
+
+export const postReactivate = async (req, res) => {
+    res.json(await userService.reactivateUser(parseId(req.params.id)));
 };
 
 export const removeUser = async (req, res) => {

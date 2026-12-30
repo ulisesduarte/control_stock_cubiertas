@@ -3,12 +3,21 @@ import Dialog from "./Dialog.jsx";
 import { ConfirmForm, Field, Form } from "./Form.jsx";
 import ListPage from "./ListPage.jsx";
 
+const MANAGE = { password: TemporaryPassword, deactivate: DeactivateUser, reactivate: ReactivateUser };
+const ManageUser = (props) => {
+    const Action = MANAGE[props.item.action];
+    return <Action {...props} />;
+};
+
 export default function Users() {
-    return <ListPage path="/users" addLabel="Crear empleado" List={UserList} New={NewUser} Manage={DeactivateUser} />;
+    return <ListPage path="/users" addLabel="Crear empleado" List={UserList} New={NewUser} Manage={ManageUser} />;
 }
 
 function UserList({ items, onOpen }) {
     const me = getSession().user.id;
+    const button = (user, action, text, label) => (
+        <button onClick={() => onOpen({ ...user, action })} aria-label={`${label} ${user.name}`} className="rounded-md border border-gris px-4 py-2 hover:bg-taller">{text}</button>
+    );
     return (
         <ul className="mt-6 rounded-lg bg-white">
             {items.map((u) => (
@@ -18,25 +27,34 @@ function UserList({ items, onOpen }) {
                         {u.role === "DUENO" ? "Dueño" : "Empleado"}
                         <span className="block text-sm text-gris">{u.email}</span>
                     </div>
-                    {!u.active && <span className="text-alerta">Sin acceso</span>}
-                    {u.id === me && <span className="text-gris">Tu cuenta</span>}
-                    {u.active && u.id !== me && (
-                        <button onClick={() => onOpen(u)} aria-label={`Dar de baja a ${u.name}`} className="rounded-md border border-gris px-4 py-2 hover:bg-taller">Dar de baja</button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {u.id === me && <span className="text-gris">Tu cuenta</span>}
+                        {!u.active && <span className="mr-2 text-alerta">Sin acceso</span>}
+                        {!u.active && button(u, "reactivate", "Reactivar", "Reactivar a")}
+                        {u.active && u.id !== me && button(u, "password", "Nueva contraseña", "Nueva contraseña para")}
+                        {u.active && u.id !== me && button(u, "deactivate", "Dar de baja", "Dar de baja a")}
+                    </div>
                 </li>
             ))}
         </ul>
     );
 }
 
+// se muestra una sola vez: el servidor guarda solo el hash
+const temporaryMessage = (start, { name, temporaryPassword }) => (
+    <>
+        {start} <strong className="text-xl select-all">{temporaryPassword}</strong>
+        <span className="block">Pasásela a {name}: cuando entre, va a elegir la suya. Anotala ahora, porque no se vuelve a mostrar.</span>
+    </>
+);
+
 function NewUser({ onClose, onDone }) {
-    const submit = async ({ repeated, ...body }) => {
-        if (body.password !== repeated) throw new Error("Las dos contraseñas no son iguales. Escribilas de nuevo.");
+    const submit = async (body) => {
         const user = await api("/users", { method: "POST", body }).catch((err) => {
             // 409 = el email ya existe; puede ser de alguien dado de baja
-            throw err.status === 409 ? new Error("Ya hay una cuenta con ese email, quizás una dada de baja. Usá otro.") : err;
+            throw err.status === 409 ? new Error("Ya hay una cuenta con ese email, quizás una sin acceso. Buscala en la lista y reactivala, o usá otro email.") : err;
         });
-        onDone(`Creaste la cuenta de ${user.name}. Ya puede entrar con su email y la contraseña que elegiste.`);
+        onDone(temporaryMessage(`Creaste la cuenta de ${user.name}. Su contraseña temporal es`, user));
     };
     return (
         <Dialog title="Crear empleado" onClose={onClose}>
@@ -44,9 +62,36 @@ function NewUser({ onClose, onDone }) {
                 <div className="space-y-4">
                     <Field label="Nombre" name="name" minLength="3" autoComplete="off" />
                     <Field label="Email" name="email" type="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Escribilo así: nombre@correo.com" hint="Lo va a usar para entrar" autoComplete="off" />
-                    <Field label="Contraseña" name="password" type="password" minLength="8" hint="8 caracteres como mínimo. Anotala para pasársela: después no se puede ver." autoComplete="new-password" />
-                    <Field label="Repetí la contraseña" name="repeated" type="password" autoComplete="new-password" />
                 </div>
+                <p className="mt-4">La app te va a mostrar una contraseña temporal para que se la pases.</p>
+            </Form>
+        </Dialog>
+    );
+}
+
+function TemporaryPassword({ item, onClose, onDone }) {
+    const submit = async () => {
+        const user = await api(`/users/${item.id}/temporary-password`, { method: "POST" });
+        onDone(temporaryMessage(`La contraseña temporal de ${user.name} es`, user));
+    };
+    return (
+        <Dialog title={`Nueva contraseña para ${item.name}`} onClose={onClose}>
+            <Form button="Crear contraseña temporal" onSubmit={submit} className="mt-4">
+                <p>Para cuando se la olvidó. La contraseña que usa ahora deja de servir y, si tiene la app abierta, se le cierra la sesión.</p>
+            </Form>
+        </Dialog>
+    );
+}
+
+function ReactivateUser({ item: user, onClose, onDone }) {
+    const reactivate = async () => {
+        await api(`/users/${user.id}/reactivate`, { method: "POST" });
+        onDone(`Reactivaste la cuenta de ${user.name}. Si no se acuerda de su contraseña, tocá “Nueva contraseña”.`);
+    };
+    return (
+        <Dialog title={`Reactivar a ${user.name}`} onClose={onClose}>
+            <Form button="Reactivar" onSubmit={reactivate} className="mt-4">
+                <p>Va a poder entrar de nuevo con su email y la contraseña que tenía.</p>
             </Form>
         </Dialog>
     );
@@ -61,7 +106,7 @@ function DeactivateUser({ item: user, onClose, onDone }) {
         <Dialog title={`Dar de baja a ${user.name}`} onClose={onClose}>
             <div className="mt-4">
                 <ConfirmForm button="Dar de baja" confirm="Sí, quiero dar de baja esta cuenta" onSubmit={deactivate}>
-                    Deja de poder entrar en este momento, aunque tenga la app abierta. Sus ventas siguen registradas con su nombre. Desde la app no se puede volver a activar.
+                    Deja de poder entrar en este momento, aunque tenga la app abierta. Sus ventas siguen registradas con su nombre. Podés reactivar la cuenta cuando quieras.
                 </ConfirmForm>
             </div>
         </Dialog>

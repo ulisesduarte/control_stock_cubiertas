@@ -34,7 +34,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 5. Analítica | Ganancia por período, más vendidos, ventas por tipo de cliente | ✅ |
 | 6. Excel | Planilla de ventas del dueño y descarga en .xlsx | ✅ |
 | 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | ✅ |
-| 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
+| 8. Cierre | Contraseñas, copias de seguridad, registro de errores, despliegue | 🔄 en curso |
 
 ### Fase 3: pasos
 
@@ -84,6 +84,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 
 **Crear el primer dueño:** `npm run create-owner` desde `server/`. La contraseña no se ve al escribirla.
 
+**Si el dueño se olvida su contraseña:** `npm run reset-password` desde `server/`.
+
 ### Fase 5: pasos
 
 | # | Paso | Estado | Commit |
@@ -110,7 +112,16 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 4 | Vender: cubiertas, cliente, pago, descuento y total | ✅ | `d8acead` |
 | 5 | Ventas: historial por período, detalle y anulación | ✅ | `ac0c894` |
 | 6 | Reportes: resumen, comparación, rankings, planilla estilo Excel y botón "Crear Excel" | ✅ | `225f313` |
-| 7 | Usuarios: alta y baja de empleados | ✅ | (hash en el próximo paso) |
+| 7 | Usuarios: alta y baja de empleados | ✅ | `6233ff0` |
+
+### Fase 8: pasos
+
+| # | Paso | Estado | Commit |
+|---|---|---|---|
+| 1 | Contraseñas temporales, cambiar la propia y reactivar cuentas | ✅ | (hash en el próximo paso) |
+| 2 | Copias de seguridad de la base | pendiente | |
+| 3 | Registro de errores en un archivo | pendiente | |
+| 4 | Publicarla o dejarla fija en la compu | pendiente | |
 
 **Cómo abrir la app:** hacen falta dos terminales, una con `npm run dev` en `server/` y otra con `npm run dev` en `client/`. Después, abrir `http://localhost:5173`. La primera vez, `npm install` en cada carpeta.
 
@@ -125,6 +136,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
   1. Vender descuenta el stock y anular lo devuelve. Anular dos veces da 409.
   2. Anular después de un ingreso a otro precio recalcula el costo promedio (55.000 → 52.500).
   3. Sin stock suficiente, la venta se rechaza y no cambia nada (la transacción se deshace).
+- **Contraseñas** (`auth.test.js` y `permissions.test.js`): cambiarla pide la actual y cierra las otras sesiones; con una temporal no se usa ninguna ruta hasta elegir la propia; sirve solo la última temporal.
 - **Usuarios** (`server/test/user.test.js`): la contraseña se guarda cifrada y no sale en las respuestas; no se repiten emails.
 - **Login** (`server/test/auth.test.js`): el pase es válido y vence a las 12 h; clave incorrecta, email inexistente y usuario desactivado responden igual.
 - **Permisos** (`server/test/permissions.test.js`): cada ruta con cada rol, sin pase, y con pases vencidos o falsos. Al agregar una ruta, sumarla a la lista del test.
@@ -144,9 +156,12 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 |---|---|---|
 | GET | `/health` | Estado del servidor y de la base |
 | POST | `/api/auth/login` | Entra con email y contraseña; devuelve `token` y los datos del usuario |
+| POST | `/api/auth/password` | Cambia la contraseña propia (pide la actual); devuelve un `token` nuevo |
 | GET | `/api/users` | Lista los usuarios, también los desactivados (solo dueño) |
 | DELETE | `/api/users/:id` | Desactiva un usuario (solo dueño, y no a sí mismo) |
-| POST | `/api/users` | Crea un usuario (solo dueño; sin aclarar el rol, queda `EMPLEADO`) |
+| POST | `/api/users` | Crea un usuario y devuelve su contraseña temporal (solo dueño; sin aclarar el rol, queda `EMPLEADO`) |
+| POST | `/api/users/:id/temporary-password` | Le pone una contraseña temporal nueva (solo dueño, y no a sí mismo) |
+| POST | `/api/users/:id/reactivate` | Reactiva una cuenta dada de baja (solo dueño) |
 | GET | `/api/products` | Lista los productos activos |
 | GET | `/api/products/:id` | Un producto |
 | POST | `/api/products` | Crea un producto (si trae stock, crea un INGRESO "Stock inicial") |
@@ -186,6 +201,8 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **`passwordHash` oculto por defecto:** `omit` en `config/prisma.js` lo saca de todas las consultas. Solo el login lo pide a propósito.
 - **JWT:** el pase lleva solo el id del usuario y vence a las 12 h. El rol se consulta en la base en cada pedido (paso 3), así un cambio de rol o una baja valen al instante.
 - **`JWT_SECRET`** firma los pases. Está en `.env` (no se sube). Si se cambia, todos tienen que volver a entrar.
+- **Contraseñas temporales:** las inventa la app, distintas cada vez, y se muestran una sola vez. Quien entra con una está obligado a elegir la suya (`requireOwnPassword`). No se manda un mail con un link porque la app corre en una sola compu y haría falta un servicio de correo; se puede sumar al publicarla.
+- **Cambiar la contraseña cierra las sesiones:** el pase lleva la fecha del último cambio (`passwordChangedAt`) y `requireAuth` rechaza los que no coinciden.
 - **Login sin pistas:** mismo mensaje y misma demora si falla el email o la contraseña, para que nadie averigüe quién tiene cuenta.
 - **Cerrado por defecto:** `requireAuth` está en `app.js` antes de todas las rutas. Una ruta nueva nace protegida aunque uno se olvide.
 - **Límite de descuento** (`EMPLOYEE_MAX_DISCOUNT` en `sale.service.js`): sin él, un empleado podía vender a $0 con un descuento del 100 %. Se calcula sobre el total de la venta. El descuento acepta hasta 2 decimales, como la base.
@@ -218,7 +235,6 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 ## Pendientes conocidos (para fases futuras)
 
 - **Reactivar cubiertas y clientes:** desde la app no se puede.
-- **Usuarios:** falta reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
 - **Combustible de las entregas (futura actualización):** es el único gasto del negocio; no hay alquiler ni sueldos. Idea: registrar cada viaje, aparte de las ventas, y calcular km ÷ km por litro × precio del litro, guardando el precio de ese día. Hasta entonces, `profit` no lo descuenta.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.

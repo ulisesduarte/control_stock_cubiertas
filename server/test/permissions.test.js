@@ -40,6 +40,7 @@ const OWNER_ONLY = [
     ["POST", "/api/products/1/ingresses"], ["POST", "/api/products/1/adjustments"], ["GET", "/api/products/1/movements"],
     ["DELETE", "/api/customers/1"], ["POST", "/api/sales/1/cancel"], ["POST", "/api/users"],
     ["GET", "/api/users"], ["DELETE", "/api/users/1"],
+    ["POST", "/api/users/1/reactivate"], ["POST", "/api/users/1/temporary-password"],
     ["GET", "/api/reports/summary"], ["GET", "/api/reports/periods"], ["GET", "/api/reports/ranking"],
     ["GET", "/api/reports/sales"], ["GET", "/api/reports/sales/excel"],
 ];
@@ -89,16 +90,51 @@ test("el empleado edita clientes pero no puede desactivarlos por esa vía", asyn
     assert.equal((await call("PATCH", path, tokenFor(owner), { active: false })).status, 200);
 });
 
-test("el dueño crea un empleado que puede entrar", async () => {
-    const data = { name: "Persona C", email: "c@prueba.test", password: "clave-de-prueba" };
+test("el empleado nuevo entra con una contraseña temporal y no usa la app hasta elegir la suya", async () => {
+    const data = { name: "Persona C", email: "c@prueba.test" };
     const created = await call("POST", "/api/users", tokenFor(owner), data);
     assert.equal(created.status, 201);
     assert.equal(created.body.role, "EMPLEADO");
     assert.equal("passwordHash" in created.body, false);
     assert.equal((await call("POST", "/api/users", tokenFor(owner), data)).status, 409);
 
-    const login = await call("POST", "/api/auth/login", null, { email: data.email, password: data.password });
-    assert.equal((await call("GET", "/api/products", login.body.token)).status, 200);
+    const temporary = created.body.temporaryPassword;
+    const { body: users } = await call("GET", "/api/users", tokenFor(owner));
+    assert.doesNotMatch(JSON.stringify(users), new RegExp(temporary)); // se muestra una sola vez
+
+    const login = await call("POST", "/api/auth/login", null, { email: data.email, password: temporary });
+    assert.equal(login.body.user.mustChangePassword, true);
+    for (const [method, path] of EVERYONE) {
+        assert.equal((await call(method, path, login.body.token)).status, 403, `${method} ${path}`);
+    }
+
+    const changed = await call("POST", "/api/auth/password", login.body.token, { current: temporary, password: "clave-propia" });
+    assert.equal(changed.body.user.mustChangePassword, false);
+    assert.equal((await call("GET", "/api/products", changed.body.token)).status, 200);
+});
+
+test("el dueño pone una contraseña temporal: la anterior y sus sesiones dejan de servir", async () => {
+    const active = tokenFor(employee);
+    const path = `/api/users/${employee.id}/temporary-password`;
+    const first = (await call("POST", path, tokenFor(owner))).body.temporaryPassword;
+    const second = (await call("POST", path, tokenFor(owner))).body.temporaryPassword;
+    assert.match(second, /^[a-z]+-\d{4}-[a-z]+$/);
+
+    assert.equal((await call("GET", "/api/products", active)).status, 401);
+    const login = (password) => call("POST", "/api/auth/login", null, { email: employee.email, password });
+    assert.equal((await login("clave-de-prueba")).status, 401);
+    assert.equal((await login(first)).status, 401); // vale solo la última
+    assert.equal((await login(second)).status, 200);
+
+    assert.equal((await call("POST", `/api/users/${owner.id}/temporary-password`, tokenFor(owner))).status, 400); // la propia no
+    assert.equal((await call("POST", "/api/users/999/temporary-password", tokenFor(owner))).status, 404);
+});
+
+test("el dueño reactiva una cuenta dada de baja", async () => {
+    await call("DELETE", `/api/users/${employee.id}`, tokenFor(owner));
+    assert.equal((await call("GET", "/api/products", tokenFor(employee))).status, 401);
+    assert.equal((await call("POST", `/api/users/${employee.id}/reactivate`, tokenFor(owner))).body.active, true);
+    assert.equal((await call("GET", "/api/products", tokenFor(employee))).status, 200);
 });
 
 test("el dueño da de baja a un empleado y su pase deja de servir al instante", async () => {
