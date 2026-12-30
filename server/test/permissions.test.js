@@ -40,6 +40,7 @@ const OWNER_ONLY = [
     ["POST", "/api/products/1/ingresses"], ["POST", "/api/products/1/adjustments"], ["GET", "/api/products/1/movements"],
     ["DELETE", "/api/customers/1"], ["POST", "/api/sales/1/cancel"], ["POST", "/api/users"],
     ["GET", "/api/users"], ["DELETE", "/api/users/1"],
+    ["GET", "/api/reports/summary"],
 ];
 const EVERYONE = [
     ["GET", "/api/products"], ["GET", "/api/products/1"],

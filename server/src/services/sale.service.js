@@ -128,15 +128,19 @@ export const createSale = async (data, user) => {
 // shortcut: Argentina usa UTC-3 fijo (sin horario de verano); si vuelve el horario de verano, usar una librería de zonas horarias
 const AR_OFFSET = "-03:00";
 
-// listar ventas, de la más nueva a la más vieja, opcionalmente entre dos fechas
-// shortcut: sin paginación, alcanza mientras el volumen sea de un local; paginar si la lista se vuelve lenta
-export const listSales = async ({ from, to }) => {
+// filtro de Prisma entre dos días (hora argentina); sin fechas no filtra nada
+export const dateRange = ({ from, to }) => {
     const date = {};
     if (from) date.gte = new Date(`${from}T00:00:00.000${AR_OFFSET}`); // desde el inicio de ese día
     if (to) date.lte = new Date(`${to}T23:59:59.999${AR_OFFSET}`);     // hasta el final de ese día
+    return date;
+};
 
+// listar ventas, de la más nueva a la más vieja, opcionalmente entre dos fechas
+// shortcut: sin paginación, alcanza mientras el volumen sea de un local; paginar si la lista se vuelve lenta
+export const listSales = async ({ from, to }) => {
     return prisma.sale.findMany({
-        where: { date },
+        where: { date: dateRange({ from, to }) },
         orderBy: { date: "desc" },
         include: {
             customer: { select: { id: true, name: true } },

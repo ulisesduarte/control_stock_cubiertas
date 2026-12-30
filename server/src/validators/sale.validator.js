@@ -16,8 +16,11 @@ export const createSaleSchema = z.object({
     .min(1, { message: "La venta debe tener al menos un ítem" }),
 });
 
-// filtros de GET /sales: fechas opcionales en formato AAAA-MM-DD (ej: 2026-12-19)
-export const listSalesSchema = z.object({
+// período para listar ventas y para los reportes: fechas opcionales en formato AAAA-MM-DD (ej: 2026-12-19)
+export const dateRangeSchema = z.object({
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
+}).refine(({ from, to }) => !from || !to || from <= to, {
+    message: "La fecha desde no puede ser posterior a la fecha hasta",
+    path: ["from"],
 });

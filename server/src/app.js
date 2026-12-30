@@ -9,6 +9,7 @@ import { notFound, errorHandler } from "./middlewares/errorHandler.js";
 import saleRoutes from "./routes/sale.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import reportRoutes from "./routes/report.routes.js";
 import { requireAuth, hideCosts } from "./middlewares/auth.js";
 
 const app = express();
@@ -29,6 +30,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/customers", customerRoutes);
 app.use("/api/sales", saleRoutes);
+app.use("/api/reports", reportRoutes);
 
 //ruta de prueba para verificar que el servidor esta corriendo
 app.get("/health", async (req, res) => {

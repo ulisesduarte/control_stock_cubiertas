@@ -31,7 +31,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 2. CRUD base | Productos y clientes, validación (Zod), errores centralizados | ✅ |
 | 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | ✅ |
 | 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ✅ |
-| 5. Analítica | Ganancia por período, más vendidos, stock crítico, ventas por cliente | **siguiente** |
+| 5. Analítica | Ganancia por período, más vendidos, stock crítico, ventas por cliente | 🔄 en curso |
 | 6. Excel | Reportes .xlsx desde el backend | pendiente |
 | 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | pendiente |
 | 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
@@ -67,14 +67,14 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 4 | Guardar qué usuario hizo cada venta y movimiento | ✅ | `3ec1540` |
 | 4b | Correcciones de la revisión (centavos, mensaje del límite, `.gitignore`) | ✅ | `2628ed1` |
 | 5 | Ocultar costos al empleado | ✅ | `76a031f` |
-| 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | ✅ | (hash en el próximo paso) |
+| 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | ✅ | `6c68482` |
 
 **Permisos:**
 
 | Acción | Dueño | Empleado |
 |---|---|---|
 | Ver productos, vender, ver ventas, cargar y editar clientes | ✅ | ✅ |
-| Ver costos | ✅ | ❌ |
+| Ver costos y reportes | ✅ | ❌ |
 | Hacer descuentos | ✅ | hasta 10 % |
 | Desactivar o reactivar clientes | ✅ | ❌ |
 | Anular ventas | ✅ | ❌ |
@@ -83,6 +83,16 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | Ver, crear y dar de baja usuarios | ✅ | ❌ |
 
 **Crear el primer dueño:** `npm run create-owner` desde `server/`. La contraseña no se ve al escribirla.
+
+### Fase 5: pasos
+
+| # | Paso | Estado | Commit |
+|---|---|---|---|
+| 1 | Resumen de un período: ventas, costo y ganancia | ✅ | (hash en el próximo paso) |
+| 2 | Gastos (alquiler, sueldos…) y ganancia neta | pendiente | |
+| 3 | Mes a mes y semana a semana | pendiente | |
+| 4 | Rankings: cubierta, marca, forma de pago, tipo de cliente | pendiente | |
+| 5 | Stock crítico | pendiente | |
 
 ---
 
@@ -99,6 +109,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 - **Login** (`server/test/auth.test.js`): el pase es válido y vence a las 12 h; clave incorrecta, email inexistente y usuario desactivado responden igual.
 - **Permisos** (`server/test/permissions.test.js`): cada ruta con cada rol, sin pase, y con pases vencidos o falsos. Al agregar una ruta, sumarla a la lista del test.
 - **Protecciones** (`server/test/security.test.js`): el login se frena después de 10 intentos fallidos; CORS y encabezados de seguridad.
+- **Reportes** (`server/test/report.test.js`): ganancia con descuento, anuladas, cambio de costo posterior, pérdida, período vacío y corte del día en hora argentina.
 - Los archivos corren de a uno (`--test-concurrency=1`) porque comparten la base.
 - En los tres de ventas se verifica la regla de oro: la suma de movimientos = stock.
 
@@ -132,6 +143,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 | GET | `/api/sales/:id` | Una venta con ítems, productos, cliente, quién vendió (`user`) y, si se anuló, quién y cuándo (`stockMovements`) |
 | POST | `/api/sales` | Crea una venta |
 | POST | `/api/sales/:id/cancel` | Anula una venta |
+| GET | `/api/reports/summary?from=AAAA-MM-DD&to=AAAA-MM-DD` | Resumen del período (solo dueño): `sales`, `units`, `revenue` (cobrado, con el descuento ya restado), `discounts`, `cost`, `profit` (sin descontar gastos) |
 
 ---
 
@@ -158,6 +170,8 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Límite de login** (`auth.routes.js`): 10 intentos fallidos cada 15 minutos por conexión (IP); después responde 429. Entrar bien no gasta intentos. La cuenta vive en memoria: reiniciar la app la pone en cero.
 - **CORS:** desde un navegador solo puede usar la app la página de `CORS_ORIGIN` (`.env`). Si falta, se usa `http://localhost:5173`, la de Vite. No reemplaza al login: programas como Postman no pasan por CORS.
 - **Dependencias con fallas:** `npm audit` marca 4 que vienen con la herramienta `prisma` (`mysql2` y `effect`). La app no las carga al funcionar. El arreglo pide Prisma 8, que es un cambio grande.
+- **Ganancia de un período** (`report.service.js`): suma del total de las ventas `COMPLETADA` menos el costo que tenían las cubiertas al venderse. Una venta anulada sale del período en que se vendió, aunque se anule después.
+- **`dateRange`** (`sale.service.js`): arma el filtro de fechas en hora argentina. Lo comparten el listado de ventas y los reportes, así un mismo día significa lo mismo en los dos.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
@@ -166,7 +180,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 ## Pendientes conocidos (para fases futuras)
 
 - **Usuarios:** falta reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
-- **Fase 5:** contar solo las ventas `COMPLETADA`. Ganancia = Σ (precio − costo) × cantidad − descuento. Agregar **gastos** (alquiler, sueldos…) para ver la ganancia neta y si hubo pérdida.
+- **Fase 5:** agregar **gastos** (alquiler, sueldos…) para ver la ganancia neta y si hubo pérdida.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.
 - **Prisma 8:** evaluar la actualización, que corrige las 4 dependencias con fallas.
