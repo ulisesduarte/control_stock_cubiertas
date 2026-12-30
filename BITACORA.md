@@ -90,8 +90,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 |---|---|---|---|
 | 1 | Resumen de un período: ventas, costo y ganancia | ✅ | `50719a6` |
 | 2 | Gastos y ganancia neta | postergado (ver Pendientes) | |
-| 3 | Mes a mes y semana a semana | ✅ | (hash en el próximo paso) |
-| 4 | Rankings: cubierta, marca, forma de pago, tipo de cliente | pendiente | |
+| 3 | Mes a mes y semana a semana | ✅ | `16ecc63` |
+| 4 | Rankings: cubierta, marca, forma de pago, tipo de cliente | ✅ | (hash en el próximo paso) |
 | 5 | Stock crítico | pendiente | |
 
 ---
@@ -145,6 +145,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 | POST | `/api/sales/:id/cancel` | Anula una venta |
 | GET | `/api/reports/summary?from=AAAA-MM-DD&to=AAAA-MM-DD` | Resumen del período (solo dueño): `sales`, `units`, `revenue` (cobrado, con el descuento ya restado), `discounts`, `cost`, `profit` (sin descontar gastos) |
 | GET | `/api/reports/periods?group=month&from=...&to=...` | Lo mismo, mes a mes (`month`, por defecto) o semana a semana (`week`). `start` es el primer día de cada período (solo dueño) |
+| GET | `/api/reports/ranking?by=product&from=...&to=...` | Ranking por `product` (por defecto), `brand`, `paymentMethod` o `customerType`, de más a menos cubiertas vendidas (solo dueño) |
 
 ---
 
@@ -174,6 +175,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Ganancia de un período** (`report.service.js`): suma del total de las ventas `COMPLETADA` menos el costo que tenían las cubiertas al venderse. Una venta anulada sale del período en que se vendió, aunque se anule después.
 - **`dateRange`** (`sale.service.js`): arma el filtro de fechas en hora argentina. Lo comparten el listado de ventas y los reportes, así un mismo día significa lo mismo en los dos.
 - **Mes a mes y semana a semana** (`listPeriods` en `report.service.js`): las semanas van de lunes a domingo. Los períodos sin ventas que quedan en el medio salen en cero, para que no parezca que faltan. Si el rango corta un mes o una semana, ese período sale incompleto.
+- **Rankings** (`getRanking` en `report.service.js`): el descuento es de toda la venta, así que se reparte entre los ítems en proporción a su precio. El último se lleva el resto, para que la suma dé igual que el resumen. Las marcas se juntan sin distinguir mayúsculas; un error de tipeo sigue apareciendo aparte. Las ventas sin cliente salen como "Cliente sin datos".
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 

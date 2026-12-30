@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import prisma from "../src/config/prisma.js";
 import { createProduct, updateProduct } from "../src/services/product.service.js";
 import { createSale, cancelSale } from "../src/services/sale.service.js";
-import { getSummary, listPeriods } from "../src/services/report.service.js";
-import { dateRangeSchema, periodsSchema } from "../src/validators/sale.validator.js";
+import { getSummary, getRanking, listPeriods } from "../src/services/report.service.js";
+import { dateRangeSchema, periodsSchema, rankingSchema } from "../src/validators/sale.validator.js";
 
 let owner;
 let product;
@@ -89,4 +89,43 @@ test("semana a semana: de lunes a domingo", async () => {
 test("el reporte por períodos valida la agrupación y las fechas", () => {
     assert.equal(periodsSchema.safeParse({ group: "year" }).success, false);
     assert.equal(periodsSchema.safeParse({ from: "2026-03-31", to: "2026-03-01" }).success, false);
+});
+
+test("rankings: agrupan bien, reparten el descuento y suman lo mismo que el resumen", async () => {
+    const other = (sku, brand, salePrice) => createProduct({
+        sku, brand, model: "Otro", width: 185, aspectRatio: 65, rimSize: 15,
+        type: "AUTO", costPrice: 10000, salePrice, stock: 20, minStock: 0,
+    }, owner);
+    const sameBrand = await other("TEST-2", "MARCA", 40000); // misma marca escrita distinto
+    const free = await other("TEST-3", "Otra  Marca", 0); // regalo: no tiene que romper la cuenta
+    const customer = await prisma.customer.create({ data: { name: "Cliente", type: "GOMERIA" } });
+    const sell = (paymentMethod, discount, items, customerId) =>
+        createSale({ paymentMethod, discount, customerId, items: items.map(([p, quantity]) => ({ productId: p.id, quantity })) }, owner);
+
+    // 80.000 + 40.000 con 10.000 de descuento: a la primera le tocan 6.666,67 y a la otra 3.333,33
+    await sell("EFECTIVO", 10000, [[product, 1], [sameBrand, 1]], customer.id);
+    await sell("TARJETA", 0, [[sameBrand, 2], [free, 1]]);
+    const cancelled = await sell("TRANSFERENCIA", 0, [[product, 9]]);
+    await cancelSale(cancelled.id, owner);
+
+    const ranking = async (by) => JSON.parse(JSON.stringify(await getRanking(rankingSchema.parse({ by }))));
+    const short = (rows) => rows.map((r) => [r.name, r.sales, r.units, r.revenue, r.profit]);
+
+    assert.deepEqual(short(await ranking("product")), [
+        ["MARCA Otro 185/65 R15 (TEST-2)", 2, 3, "116666.67", "86666.67"],
+        ["Marca Modelo 205/55 R16 (TEST-1)", 1, 1, "73333.33", "23333.33"],
+        ["Otra  Marca Otro 185/65 R15 (TEST-3)", 1, 1, "0", "-10000"],
+    ]);
+    assert.deepEqual(short(await ranking("brand")), [["MARCA", 2, 4, "190000", "110000"], ["OTRA MARCA", 1, 1, "0", "-10000"]]);
+    assert.deepEqual(short(await ranking("paymentMethod")), [["TARJETA", 1, 3, "80000", "50000"], ["EFECTIVO", 1, 2, "110000", "50000"]]);
+    assert.deepEqual(short(await ranking("customerType")), [["Cliente sin datos", 1, 3, "80000", "50000"], ["GOMERIA", 1, 2, "110000", "50000"]]);
+
+    const { profit, revenue, units } = await getSummary({});
+    for (const by of ["product", "brand", "paymentMethod", "customerType"]) {
+        const rows = await getRanking({ by });
+        assert.equal(rows.reduce((sum, r) => sum + Number(r.profit), 0).toFixed(2), profit.toFixed(2), by);
+        assert.equal(rows.reduce((sum, r) => sum + Number(r.revenue), 0).toFixed(2), revenue.toFixed(2), by);
+        assert.equal(rows.reduce((sum, r) => sum + r.units, 0), units, by);
+    }
+    assert.equal(rankingSchema.safeParse({ by: "constructor" }).success, false);
 });

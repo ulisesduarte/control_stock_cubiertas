@@ -6,7 +6,16 @@ import { dateRange, localDay } from "./sale.service.js";
 const findSales = (range) =>
     prisma.sale.findMany({
         where: { status: "COMPLETADA", date: dateRange(range) },
-        select: { date: true, total: true, discount: true, items: { select: { quantity: true, unitCost: true } } },
+        select: {
+            id: true, date: true, total: true, discount: true, paymentMethod: true,
+            customer: { select: { type: true } },
+            items: {
+                select: {
+                    quantity: true, unitPrice: true, unitCost: true,
+                    product: { select: { sku: true, brand: true, model: true, width: true, aspectRatio: true, rimSize: true } },
+                },
+            },
+        },
     });
 
 // cuánto se cobró, cuánto costaron esas cubiertas y cuánto quedó (sin descontar gastos)
@@ -55,4 +64,45 @@ export const listPeriods = async ({ group, ...range }) => {
         periods.push({ start, ...totals(byStart.get(start) ?? []) });
     }
     return periods;
+};
+
+// nombre del grupo al que va cada ítem vendido, según el ranking
+const RANKINGS = {
+    product: (sale, { product: p }) => `${p.brand} ${p.model} ${p.width}/${p.aspectRatio} R${p.rimSize} (${p.sku})`,
+    // la marca es texto libre: así "Pirelli" y "pirelli" cuentan juntas, aunque tengan espacios de más en el medio
+    brand: (sale, { product }) => product.brand.replace(/\s+/g, " ").toUpperCase(),
+    paymentMethod: (sale) => sale.paymentMethod,
+    customerType: (sale) => sale.customer?.type ?? "Cliente sin datos",
+};
+
+// ventas agrupadas por cubierta, marca, forma de pago o tipo de cliente, de más a menos cubiertas vendidas
+export const getRanking = async ({ by, ...range }) => {
+    const zero = new Prisma.Decimal(0);
+    const rows = new Map();
+
+    for (const sale of await findSales(range)) {
+        // el descuento es de toda la venta: se reparte en proporción al precio de cada ítem.
+        // se va restando lo ya repartido, así el último se lleva el resto y no se pierde ningún centavo
+        let pendingTotal = sale.total;
+        let pendingPrice = sale.items.reduce((sum, item) => sum.plus(item.unitPrice.times(item.quantity)), zero);
+
+        for (const item of sale.items) {
+            const price = item.unitPrice.times(item.quantity);
+            const revenue = price.isZero() ? zero : price.times(pendingTotal).div(pendingPrice).toDecimalPlaces(2);
+            pendingTotal = pendingTotal.minus(revenue);
+            pendingPrice = pendingPrice.minus(price);
+
+            const name = RANKINGS[by](sale, item);
+            const row = rows.get(name) ?? { name, sales: new Set(), units: 0, revenue: zero, cost: zero };
+            row.sales.add(sale.id); // una venta con dos ítems del mismo grupo cuenta una vez
+            row.units += item.quantity;
+            row.revenue = row.revenue.plus(revenue);
+            row.cost = row.cost.plus(item.unitCost.times(item.quantity));
+            rows.set(name, row);
+        }
+    }
+
+    return [...rows.values()]
+        .map((row) => ({ ...row, sales: row.sales.size, profit: row.revenue.minus(row.cost) }))
+        .sort((a, b) => b.units - a.units || b.profit.comparedTo(a.profit));
 };

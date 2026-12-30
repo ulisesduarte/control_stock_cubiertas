@@ -7,3 +7,7 @@ export const getSummary = async (req, res) => {
 export const getPeriods = async (req, res) => {
     res.json(await reportService.listPeriods(req.validQuery));
 };
+
+export const getRanking = async (req, res) => {
+    res.json(await reportService.getRanking(req.validQuery));
+};

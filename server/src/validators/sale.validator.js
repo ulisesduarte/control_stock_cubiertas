@@ -29,3 +29,8 @@ export const dateRangeSchema = z.object({
 export const periodsSchema = dateRangeSchema.safeExtend({
     group: z.enum(["month", "week"]).default("month"),
 });
+
+// ranking de ventas
+export const rankingSchema = dateRangeSchema.safeExtend({
+    by: z.enum(["product", "brand", "paymentMethod", "customerType"]).default("product"),
+});
