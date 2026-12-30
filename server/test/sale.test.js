@@ -1,15 +1,10 @@
+import "../scripts/assert-test-db.js";
 import { test, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import prisma from "../src/config/prisma.js";
 import { createProduct } from "../src/services/product.service.js";
 import { registerIngress } from "../src/services/stock.service.js";
 import { createSale, cancelSale } from "../src/services/sale.service.js";
-
-// seguridad: estos tests borran todo, así que solo corren contra una base cuyo nombre termine en _test
-const dbName = new URL(process.env.DATABASE_URL).pathname.slice(1);
-if (!dbName.endsWith("_test")) {
-    throw new Error(`Los tests borran datos: no se corren contra la base "${dbName}"`);
-}
 
 // cada test arranca con la base vacía, así no depende de lo que dejó otro test
 beforeEach(async () => {

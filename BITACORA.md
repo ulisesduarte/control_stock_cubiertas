@@ -30,7 +30,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 1. Modelado | Prisma 7, tablas, relaciones, migraciones | ✅ |
 | 2. CRUD base | Productos y clientes, validación (Zod), errores centralizados | ✅ |
 | 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | ✅ |
-| 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ⏭️ siguiente |
+| 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | 🔄 en curso |
 | 5. Analítica | Ganancia por período, más vendidos, stock crítico, ventas por cliente | pendiente |
 | 6. Excel | Reportes .xlsx desde el backend | pendiente |
 | 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | pendiente |
@@ -47,13 +47,29 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 2 | Anular ventas (devuelve stock, movimiento ANULACION) | ✅ | `e2f7fb5` |
 | 3 | Historial de movimientos de stock por producto | ✅ | `cb5a566` |
 | 4 | Arreglos chicos (ver abajo) | ✅ | `63089b8` |
-| 5 | Primeros tests automáticos (`node:test`) con base separada | ✅ | (hash en el próximo paso) |
+| 5 | Primeros tests automáticos (`node:test`) con base separada | ✅ | `d453031` |
 
 **Paso 4, arreglos chicos:**
 - Las ventas guardan `unitCost` en su movimiento `VENTA` (antes quedaba `null`). Las ventas anteriores siguen en `null`.
 - Cambiar el costo a mano (`PATCH` con `costPrice`) **sigue permitido**, porque es la única forma de corregir un costo mal cargado. Pero ahora deja un movimiento `AJUSTE` de cantidad 0 con el motivo `Cambio de costo: X → Y`.
   - Plan original: prohibirlo. Se descartó porque los ajustes de stock no cambian el costo, así que un error de carga no se podría corregir.
 - Se sacó el parámetro `data` que sobraba en `deactiveCustomer`.
+
+### Fase 4: pasos
+
+| # | Paso | Estado | Commit |
+|---|---|---|---|
+| 1 | Usuarios: tabla, rol y contraseña cifrada, comando `create-owner` | ✅ | (hash en el próximo paso) |
+| 2 | Login con email y contraseña, devuelve un JWT | pendiente | |
+| 3 | Permisos: exigir el JWT y revisar el rol en cada ruta | pendiente | |
+| 4 | Guardar qué usuario hizo cada venta y movimiento | pendiente | |
+| 5 | Ocultar costos al empleado | pendiente | |
+| 6 | Límite de intentos de login, helmet y CORS | pendiente | |
+
+**Permisos propuestos (a confirmar antes del paso 3):** el empleado ve productos, vende, carga clientes y ve ventas sin costos.
+Solo el dueño anula ventas, registra ingresos y ajustes, cambia precios, ve costos y ganancias, y crea usuarios.
+
+**Crear el primer dueño:** `npm run create-owner` desde `server/`. La contraseña no se ve al escribirla.
 
 ---
 
@@ -66,7 +82,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
   1. Vender descuenta el stock y anular lo devuelve. Anular dos veces da 409.
   2. Anular después de un ingreso a otro precio recalcula el costo promedio (55.000 → 52.500).
   3. Sin stock suficiente, la venta se rechaza y no cambia nada (la transacción se deshace).
-- En los tres se verifica la regla de oro: la suma de movimientos = stock.
+- **Usuarios** (`server/test/user.test.js`): la contraseña se guarda cifrada y no sale en las respuestas; no se repiten emails.
+- En los tres de ventas se verifica la regla de oro: la suma de movimientos = stock.
 
 ---
 
@@ -105,6 +122,9 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 - **La suma de movimientos = stock:** `StockMovement` registra todo con signo (+ entra, − sale). Sirve para auditar. Verificado el 2026-12-20 con los 3 productos.
 - **`validate(schema, "query")`:** en Express 5 `req.query` es de solo lectura, por eso los filtros validados van a `req.validQuery`.
 - **Cambio de costo con registro:** editar `costPrice` deja un `AJUSTE` de cantidad 0 en el historial. No altera el stock (la suma de movimientos sigue dando el stock), pero deja asentado cuándo y de cuánto a cuánto cambió.
+- **Contraseñas con `scrypt`** (`utils/password.js`): se guarda `sal:hash`, nunca la contraseña. Viene con Node, no hace falta instalar nada.
+- **`passwordHash` oculto por defecto:** `omit` en `config/prisma.js` lo saca de todas las consultas. Solo el login lo pide a propósito.
+- **Sin ruta para crear usuarios todavía:** hasta tener permisos (paso 3), cualquiera podría crearse un dueño. Por ahora se crean desde la terminal.
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
 ---

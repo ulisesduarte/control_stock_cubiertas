@@ -9,5 +9,6 @@ const adapter = new PrismaPg({
 });
 
 // Inicializa el cliente de Prisma con el adaptador de PostgreSQL
-const prisma = new PrismaClient({ adapter});
+// omit: el hash de la contraseña no sale en ninguna consulta, salvo que se pida a propósito
+const prisma = new PrismaClient({ adapter, omit: { user: { passwordHash: true } } });
 export default prisma;
