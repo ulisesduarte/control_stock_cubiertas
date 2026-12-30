@@ -97,3 +97,13 @@ test("el dueño crea un empleado que puede entrar", async () => {
     const login = await call("POST", "/api/auth/login", null, { email: data.email, password: data.password });
     assert.equal((await call("GET", "/api/products", login.body.token)).status, 200);
 });
+
+test("el límite de descuento usa el rol del pase, no lo que manda la persona", async () => {
+    const product = await prisma.product.create({ data: {
+        sku: "TEST-1", brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
+        type: "AUTO", costPrice: 50000, salePrice: 80000, stock: 5,
+    } });
+    const sale = { paymentMethod: "EFECTIVO", discount: 20000, items: [{ productId: product.id, quantity: 1 }], role: "DUENO" };
+    assert.equal((await call("POST", "/api/sales", tokenFor(employee), sale)).status, 403);
+    assert.equal((await call("POST", "/api/sales", tokenFor(owner), sale)).status, 201);
+});

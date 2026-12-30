@@ -21,8 +21,8 @@ const newProduct = (stock, costPrice) =>
         costPrice, salePrice: 80000, stock, minStock: 0,
     });
 
-const sell = (productId, quantity) =>
-    createSale({ paymentMethod: "EFECTIVO", discount: 0, items: [{ productId, quantity }] });
+const sell = (productId, quantity, discount = 0, role = "DUENO") =>
+    createSale({ paymentMethod: "EFECTIVO", discount, items: [{ productId, quantity }] }, { role });
 
 const reload = (id) => prisma.product.findUnique({ where: { id } });
 
@@ -73,4 +73,16 @@ test("sin stock suficiente la venta se rechaza y no cambia nada", async () => {
     assert.equal((await reload(product.id)).stock, 5);
     assert.equal(await prisma.sale.count(), 0);
     assert.equal(await movementsSum(product.id), 5);
+});
+
+test("el empleado descuenta hasta el 10 % y el dueño puede más", async () => {
+    const product = await newProduct(5, 50000); // se vende a 80.000, el 10 % es 8.000
+
+    const sale = await sell(product.id, 1, 8000, "EMPLEADO");
+    assert.equal(sale.total.toString(), "72000");
+    await assert.rejects(sell(product.id, 1, 8000.01, "EMPLEADO"), { status: 403 });
+    await assert.rejects(sell(product.id, 1, 80000, "EMPLEADO"), { status: 403 });
+    assert.equal((await reload(product.id)).stock, 4); // las rechazadas no descontaron nada
+
+    assert.equal((await sell(product.id, 1, 8000.01)).total.toString(), "71999.99");
 });

@@ -61,7 +61,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 |---|---|---|---|
 | 1 | Usuarios: tabla, rol y contraseña cifrada, comando `create-owner` | ✅ | `78a5e89` |
 | 2 | Login con email y contraseña, devuelve un JWT | ✅ | `00e9add` |
-| 3 | Permisos: exigir el JWT y revisar el rol en cada ruta; crear empleados | ✅ | (hash en el próximo paso) |
+| 3 | Permisos: exigir el JWT y revisar el rol en cada ruta; crear empleados | ✅ | `2912edb` |
+| 3b | Límite de descuento del empleado (10 %) | ✅ | (hash en el próximo paso) |
 | 4 | Guardar qué usuario hizo cada venta y movimiento | pendiente | |
 | 5 | Ocultar costos al empleado | pendiente | |
 | 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | pendiente | |
@@ -71,6 +72,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | Acción | Dueño | Empleado |
 |---|---|---|
 | Ver productos, vender, ver ventas, cargar y editar clientes | ✅ | ✅ |
+| Hacer descuentos | ✅ | hasta 10 % |
 | Desactivar o reactivar clientes | ✅ | ❌ |
 | Anular ventas | ✅ | ❌ |
 | Crear, editar o desactivar productos | ✅ | ❌ |
@@ -143,6 +145,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **`JWT_SECRET`** firma los pases. Está en `.env` (no se sube). Si se cambia, todos tienen que volver a entrar.
 - **Login sin pistas:** mismo mensaje y misma demora si falla el email o la contraseña, para que nadie averigüe quién tiene cuenta.
 - **Cerrado por defecto:** `requireAuth` está en `app.js` antes de todas las rutas. Una ruta nueva nace protegida aunque uno se olvide.
+- **Límite de descuento** (`EMPLOYEE_MAX_DISCOUNT` en `sale.service.js`): sin él, un empleado podía vender a $0 con un descuento del 100 %. Se calcula sobre el total de la venta.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 

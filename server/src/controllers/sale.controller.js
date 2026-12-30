@@ -2,7 +2,7 @@ import * as saleService from "../services/sale.service.js";
 import { parseId } from "../utils/parseId.js";
 
 export const postSale = async (req, res) => {
-    const sale = await saleService.createSale(req.body);
+    const sale = await saleService.createSale(req.body, req.user);
     res.status(201).json(sale);
 };
 
