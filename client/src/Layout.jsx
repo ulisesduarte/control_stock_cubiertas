@@ -4,6 +4,7 @@ import Products from "./Products.jsx";
 import Reports from "./Reports.jsx";
 import Sales from "./Sales.jsx";
 import Sell from "./Sell.jsx";
+import Users from "./Users.jsx";
 
 const SECTIONS = [
     { id: "vender", name: "Vender", Page: Sell },
@@ -11,7 +12,7 @@ const SECTIONS = [
     { id: "cubiertas", name: "Cubiertas", Page: Products },
     { id: "clientes", name: "Clientes", Page: Customers },
     { id: "reportes", name: "Reportes", Page: Reports, owner: true },
-    { id: "usuarios", name: "Usuarios", about: "Acá vas a crear empleados y darlos de baja.", owner: true },
+    { id: "usuarios", name: "Usuarios", Page: Users, owner: true },
 ];
 
 const subscribe = (update) => {
@@ -60,9 +61,7 @@ export default function Layout({ user, onLogout }) {
 
             <main className="min-w-0 p-4 md:p-10">
                 <h1 className="text-3xl font-bold">{current.name}</h1>
-                {current.Page
-                    ? <current.Page key={current.id} isOwner={isOwner} />
-                    : <p className="mt-3 max-w-prose text-lg text-gris">{current.about} Esta pantalla todavía no está hecha.</p>}
+                <current.Page key={current.id} isOwner={isOwner} />
             </main>
         </div>
     );

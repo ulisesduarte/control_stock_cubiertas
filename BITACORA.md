@@ -33,7 +33,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ✅ |
 | 5. Analítica | Ganancia por período, más vendidos, ventas por tipo de cliente | ✅ |
 | 6. Excel | Planilla de ventas del dueño y descarga en .xlsx | ✅ |
-| 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | 🔄 en curso |
+| 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | ✅ |
 | 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
 
 ### Fase 3: pasos
@@ -109,8 +109,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 3 | Clientes: ver, buscar, cargar y editar; el dueño desactiva | ✅ | `7249aaa` |
 | 4 | Vender: cubiertas, cliente, pago, descuento y total | ✅ | `d8acead` |
 | 5 | Ventas: historial por período, detalle y anulación | ✅ | `ac0c894` |
-| 6 | Reportes: resumen, comparación, rankings, planilla estilo Excel y botón "Crear Excel" | ✅ | (hash en el próximo paso) |
-| 7 | Usuarios: alta y baja de empleados | pendiente | |
+| 6 | Reportes: resumen, comparación, rankings, planilla estilo Excel y botón "Crear Excel" | ✅ | `225f313` |
+| 7 | Usuarios: alta y baja de empleados | ✅ | (hash en el próximo paso) |
 
 **Cómo abrir la app:** hacen falta dos terminales, una con `npm run dev` en `server/` y otra con `npm run dev` en `client/`. Después, abrir `http://localhost:5173`. La primera vez, `npm install` en cada carpeta.
 
@@ -206,7 +206,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Fechas en las pantallas** (`dates.js`): siempre en hora argentina, aunque la compu tenga otra zona horaria.
 - **Pantalla de Reportes** (`Reports.jsx`): solo muestra lo que calcula el servidor, así coincide con el Excel. El Excel baja las fechas elegidas y su resumen usa la misma división (semana, mes o año) que se ve en pantalla.
 - **`useApi.js` y `Period.jsx`:** pedir datos y elegir fechas, compartido por Ventas y Reportes. Los datos se muestran solo si son de las fechas elegidas.
-- **`ListPage.jsx`:** la pantalla con buscador, lista y ventanas que comparten Cubiertas y Clientes. Cada sección le pasa sus propios componentes.
+- **`ListPage.jsx`:** la pantalla con buscador, lista y ventanas que comparten Cubiertas, Clientes y Usuarios. Cada sección le pasa sus propios componentes.
 - **Sesión vencida:** si el servidor responde 401, `api.js` avisa y `App.jsx` vuelve al login con un mensaje.
 - **Importes en los formularios** (`format.js`): se escriben como texto, `80.000` o `80.000,50`. Un campo numérico del navegador leería `80.000` como 80. `80.5` se rechaza porque no se sabe si son miles o centavos.
 - **Editar una cubierta** manda solo lo que cambió, para no pisar un costo que se actualizó mientras la ventana estaba abierta.

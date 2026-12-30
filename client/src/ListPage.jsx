@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api.js";
 import { Field } from "./Form.jsx";
 
-// pantalla con buscador, lista y ventanas para cargar y administrar.
+// pantalla con lista, buscador (si se le pasa search) y ventanas para cargar y administrar.
 // List, New y Manage son los componentes propios de cada sección
 export default function ListPage({ path, search, searchLabel, placeholder, notFound, empty, addLabel, isOwner, List, New, Manage }) {
     const [items, setItems] = useState(null);
@@ -32,12 +32,12 @@ export default function ListPage({ path, search, searchLabel, placeholder, notFo
         load();
     };
 
-    const found = items && search(items, query);
+    const found = items && search ? search(items, query) : items;
 
     return (
         <>
             <div className="mt-5 flex flex-wrap items-end gap-3">
-                <Field label={searchLabel} type="search" required={false} placeholder={placeholder} value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-60 flex-1" />
+                {search && <Field label={searchLabel} type="search" required={false} placeholder={placeholder} value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-60 flex-1" />}
                 {addLabel && (
                     <button onClick={() => openDialog("new")} className="rounded-md bg-caucho px-5 py-3 text-lg font-semibold text-white hover:bg-black">{addLabel}</button>
                 )}
