@@ -1,4 +1,5 @@
 import * as customerService from "../services/customer.service.js";
+import { AppError } from "../utils/AppError.js";
 import { parseId } from "../utils/parseId.js";
 
 // conseguir todos los clientes
@@ -21,6 +22,10 @@ export const postCustomer = async(req,res) => {
 
 // editar cliente
 export const patchCustomer = async(req,res) => {
+    // sin esto, un empleado podría desactivar clientes editando "active" y saltarse el permiso del DELETE
+    if ("active" in req.body && req.user.role !== "DUENO") {
+        throw new AppError("No tenés permiso para hacer esto", 403);
+    }
     const customer = await customerService.updateCustomer(
         parseId(req.params.id),
         req.body);

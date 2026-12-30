@@ -1,0 +1,99 @@
+import "../scripts/assert-test-db.js";
+import { test, before, beforeEach, after } from "node:test";
+import assert from "node:assert/strict";
+import jwt from "jsonwebtoken";
+import app from "../src/app.js";
+import prisma from "../src/config/prisma.js";
+import { createUser } from "../src/services/user.service.js";
+
+let server;
+let owner;
+let employee;
+
+before(() => new Promise((resolve) => { server = app.listen(0, resolve); }));
+
+beforeEach(async () => {
+    await prisma.$executeRaw`TRUNCATE "StockMovement", "SaleItem", "Sale", "Customer", "Product", "User" RESTART IDENTITY CASCADE`;
+    owner = await createUser({ name: "Persona A", email: "a@prueba.test", password: "clave-de-prueba", role: "DUENO" });
+    employee = await createUser({ name: "Persona B", email: "b@prueba.test", password: "clave-de-prueba", role: "EMPLEADO" });
+});
+
+after(async () => {
+    server.close();
+    await prisma.$disconnect();
+});
+
+const tokenFor = (user, options) =>
+    jwt.sign({}, process.env.JWT_SECRET, { subject: String(user.id), expiresIn: "1h", ...options });
+
+const call = async (method, path, token, body) => {
+    const res = await fetch(`http://localhost:${server.address().port}${path}`, {
+        method,
+        headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
+        body: body && JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+};
+
+const OWNER_ONLY = [
+    ["POST", "/api/products"], ["PATCH", "/api/products/1"], ["DELETE", "/api/products/1"],
+    ["POST", "/api/products/1/ingresses"], ["POST", "/api/products/1/adjustments"], ["GET", "/api/products/1/movements"],
+    ["DELETE", "/api/customers/1"], ["POST", "/api/sales/1/cancel"], ["POST", "/api/users"],
+];
+const EVERYONE = [
+    ["GET", "/api/products"], ["GET", "/api/products/1"],
+    ["GET", "/api/customers"], ["GET", "/api/customers/1"], ["POST", "/api/customers"], ["PATCH", "/api/customers/1"],
+    ["GET", "/api/sales"], ["GET", "/api/sales/1"], ["POST", "/api/sales"],
+];
+
+test("sin pase, ninguna ruta responde", async () => {
+    for (const [method, path] of [...OWNER_ONLY, ...EVERYONE]) {
+        assert.equal((await call(method, path)).status, 401, `${method} ${path}`);
+    }
+});
+
+test("cada rol llega solo a lo que le corresponde", async () => {
+    // la base está vacía: 400 o 404 quiere decir que pasó el control de permisos
+    for (const [method, path] of OWNER_ONLY) {
+        assert.equal((await call(method, path, tokenFor(employee))).status, 403, `empleado ${method} ${path}`);
+        assert.ok([200, 400, 404].includes((await call(method, path, tokenFor(owner))).status), `dueño ${method} ${path}`);
+    }
+    for (const [method, path] of EVERYONE) {
+        assert.ok([200, 400, 404].includes((await call(method, path, tokenFor(employee))).status), `empleado ${method} ${path}`);
+    }
+});
+
+test("pases vencidos, falsos o de usuarios desactivados se rechazan", async () => {
+    const forged = jwt.sign({}, "otra-clave-secreta", { subject: String(owner.id) });
+    const unsigned = jwt.sign({}, "", { subject: String(owner.id), algorithm: "none" });
+    const active = tokenFor(employee);
+    assert.equal((await call("GET", "/api/products", active)).status, 200);
+    await prisma.user.update({ where: { id: employee.id }, data: { active: false } });
+
+    for (const [name, token] of Object.entries({
+        vencido: tokenFor(owner, { expiresIn: -1 }), forged, unsigned, desactivado: active,
+        inexistente: tokenFor({ id: 999 }), basura: "abc",
+    })) {
+        assert.equal((await call("GET", "/api/products", token)).status, 401, name);
+    }
+});
+
+test("el empleado edita clientes pero no puede desactivarlos por esa vía", async () => {
+    const { id } = await prisma.customer.create({ data: { name: "Cliente" } });
+    const path = `/api/customers/${id}`;
+    assert.equal((await call("PATCH", path, tokenFor(employee), { phone: "123" })).status, 200);
+    assert.equal((await call("PATCH", path, tokenFor(employee), { active: false })).status, 403);
+    assert.equal((await call("PATCH", path, tokenFor(owner), { active: false })).status, 200);
+});
+
+test("el dueño crea un empleado que puede entrar", async () => {
+    const data = { name: "Persona C", email: "c@prueba.test", password: "clave-de-prueba" };
+    const created = await call("POST", "/api/users", tokenFor(owner), data);
+    assert.equal(created.status, 201);
+    assert.equal(created.body.role, "EMPLEADO");
+    assert.equal("passwordHash" in created.body, false);
+    assert.equal((await call("POST", "/api/users", tokenFor(owner), data)).status, 409);
+
+    const login = await call("POST", "/api/auth/login", null, { email: data.email, password: data.password });
+    assert.equal((await call("GET", "/api/products", login.body.token)).status, 200);
+});

@@ -60,14 +60,22 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | # | Paso | Estado | Commit |
 |---|---|---|---|
 | 1 | Usuarios: tabla, rol y contraseña cifrada, comando `create-owner` | ✅ | `78a5e89` |
-| 2 | Login con email y contraseña, devuelve un JWT | ✅ | (hash en el próximo paso) |
-| 3 | Permisos: exigir el JWT y revisar el rol en cada ruta | pendiente | |
+| 2 | Login con email y contraseña, devuelve un JWT | ✅ | `00e9add` |
+| 3 | Permisos: exigir el JWT y revisar el rol en cada ruta; crear empleados | ✅ | (hash en el próximo paso) |
 | 4 | Guardar qué usuario hizo cada venta y movimiento | pendiente | |
 | 5 | Ocultar costos al empleado | pendiente | |
 | 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | pendiente | |
 
-**Permisos propuestos (a confirmar antes del paso 3):** el empleado ve productos, vende, carga clientes y ve ventas sin costos.
-Solo el dueño anula ventas, registra ingresos y ajustes, cambia precios, ve costos y ganancias, y crea usuarios.
+**Permisos:**
+
+| Acción | Dueño | Empleado |
+|---|---|---|
+| Ver productos, vender, ver ventas, cargar y editar clientes | ✅ | ✅ |
+| Desactivar o reactivar clientes | ✅ | ❌ |
+| Anular ventas | ✅ | ❌ |
+| Crear, editar o desactivar productos | ✅ | ❌ |
+| Ingresos, ajustes e historial de stock | ✅ | ❌ |
+| Crear usuarios | ✅ | ❌ |
 
 **Crear el primer dueño:** `npm run create-owner` desde `server/`. La contraseña no se ve al escribirla.
 
@@ -84,6 +92,7 @@ Solo el dueño anula ventas, registra ingresos y ajustes, cambia precios, ve cos
   3. Sin stock suficiente, la venta se rechaza y no cambia nada (la transacción se deshace).
 - **Usuarios** (`server/test/user.test.js`): la contraseña se guarda cifrada y no sale en las respuestas; no se repiten emails.
 - **Login** (`server/test/auth.test.js`): el pase es válido y vence a las 12 h; clave incorrecta, email inexistente y usuario desactivado responden igual.
+- **Permisos** (`server/test/permissions.test.js`): cada ruta con cada rol, sin pase, y con pases vencidos o falsos. Al agregar una ruta, sumarla a la lista del test.
 - Los archivos corren de a uno (`--test-concurrency=1`) porque comparten la base.
 - En los tres de ventas se verifica la regla de oro: la suma de movimientos = stock.
 
@@ -91,10 +100,13 @@ Solo el dueño anula ventas, registra ingresos y ajustes, cambia precios, ve cos
 
 ## Endpoints
 
+Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>`, menos el login.
+
 | Método | Ruta | Qué hace |
 |---|---|---|
 | GET | `/health` | Estado del servidor y de la base |
 | POST | `/api/auth/login` | Entra con email y contraseña; devuelve `token` y los datos del usuario |
+| POST | `/api/users` | Crea un usuario (solo dueño; sin aclarar el rol, queda `EMPLEADO`) |
 | GET | `/api/products` | Lista los productos activos |
 | GET | `/api/products/:id` | Un producto |
 | POST | `/api/products` | Crea un producto (si trae stock, crea un INGRESO "Stock inicial") |
@@ -130,14 +142,15 @@ Solo el dueño anula ventas, registra ingresos y ajustes, cambia precios, ve cos
 - **JWT:** el pase lleva solo el id del usuario y vence a las 12 h. El rol se consulta en la base en cada pedido (paso 3), así un cambio de rol o una baja valen al instante.
 - **`JWT_SECRET`** firma los pases. Está en `.env` (no se sube). Si se cambia, todos tienen que volver a entrar.
 - **Login sin pistas:** mismo mensaje y misma demora si falla el email o la contraseña, para que nadie averigüe quién tiene cuenta.
-- **Sin ruta para crear usuarios todavía:** hasta tener permisos (paso 3), cualquiera podría crearse un dueño. Por ahora se crean desde la terminal.
+- **Cerrado por defecto:** `requireAuth` está en `app.js` antes de todas las rutas. Una ruta nueva nace protegida aunque uno se olvide.
+- **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
 ---
 
 ## Pendientes conocidos (para fases futuras)
 
-- **Fase 4:** usuarios y roles. Guardar quién vendió, anuló o ajustó. Que el empleado no vea costos ni ganancias. Hoy cualquiera puede hacer todo.
+- **Fase 4:** falta guardar quién vendió, anuló o ajustó (paso 4) y ocultar los costos al empleado (paso 5). También desactivar usuarios y cambiar o recuperar la contraseña.
 - **Fase 5:** contar solo las ventas `COMPLETADA`. Ganancia = Σ (precio − costo) × cantidad − descuento. Agregar **gastos** (alquiler, sueldos…) para ver la ganancia neta y si hubo pérdida.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Paginación** en listados (marcado con `shortcut:`).

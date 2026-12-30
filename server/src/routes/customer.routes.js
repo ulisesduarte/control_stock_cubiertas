@@ -6,6 +6,7 @@ import {
     patchCustomer,
     removeCustomer,
 } from "../controllers/customer.controller.js";
+import { requireOwner } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
 import { createCustomerSchema, updateCustomerSchema } from "../validators/customer.validator.js";
 
@@ -17,6 +18,6 @@ router.get("/", getCustomers);
 router.get("/:id", getCustomer);
 router.post("/", validate(createCustomerSchema), postCustomer);
 router.patch("/:id", validate(updateCustomerSchema), patchCustomer);
-router.delete("/:id", removeCustomer);
+router.delete("/:id", requireOwner, removeCustomer);
 
 export default router;
