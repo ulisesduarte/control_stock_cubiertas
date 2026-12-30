@@ -3,3 +3,6 @@ node_modules
 .env
 
 /generated/prisma
+
+# base solo para tests (tiene la contraseña: no se sube)
+.env.test

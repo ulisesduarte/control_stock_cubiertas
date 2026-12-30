@@ -11,7 +11,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 
 ## Convenciones
 
-- **Commits:** `Fase N: descripción en español`. Solo figura la autora del repo, sin coautores.
+- **Commits:** `Fase N: descripción en español`. Solo figura la cuenta `ulisesduarte`, sin coautores.
 - **Capas:** ruta → validador (Zod) → controller → service → base de datos.
   - El controller solo recibe y responde. La lógica va en el service.
   - Los errores de negocio se lanzan con `AppError(mensaje, status)` y `errorHandler` los responde.
@@ -29,8 +29,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 0. Fundamentos | Express, .env, Git, conexión a PostgreSQL | ✅ |
 | 1. Modelado | Prisma 7, tablas, relaciones, migraciones | ✅ |
 | 2. CRUD base | Productos y clientes, validación (Zod), errores centralizados | ✅ |
-| 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | 🔄 en curso |
-| 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | pendiente |
+| 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | ✅ |
+| 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ⏭️ siguiente |
 | 5. Analítica | Ganancia por período, más vendidos, stock crítico, ventas por cliente | pendiente |
 | 6. Excel | Reportes .xlsx desde el backend | pendiente |
 | 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | pendiente |
@@ -46,14 +46,27 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 1 | Listar y ver ventas, con filtro de fechas en hora argentina | ✅ | `21cec20` |
 | 2 | Anular ventas (devuelve stock, movimiento ANULACION) | ✅ | `e2f7fb5` |
 | 3 | Historial de movimientos de stock por producto | ✅ | `cb5a566` |
-| 4 | Arreglos chicos (ver abajo) | ✅ | (hash en el próximo paso) |
-| 5 | Primer test automático (`node:test`): venta y anulación | pendiente | |
+| 4 | Arreglos chicos (ver abajo) | ✅ | `63089b8` |
+| 5 | Primeros tests automáticos (`node:test`) con base separada | ✅ | (hash en el próximo paso) |
 
 **Paso 4, arreglos chicos:**
 - Las ventas guardan `unitCost` en su movimiento `VENTA` (antes quedaba `null`). Las ventas anteriores siguen en `null`.
 - Cambiar el costo a mano (`PATCH` con `costPrice`) **sigue permitido**, porque es la única forma de corregir un costo mal cargado. Pero ahora deja un movimiento `AJUSTE` de cantidad 0 con el motivo `Cambio de costo: X → Y`.
   - Plan original: prohibirlo. Se descartó porque los ajustes de stock no cambian el costo, así que un error de carga no se podría corregir.
 - Se sacó el parámetro `data` que sobraba en `deactiveCustomer`.
+
+---
+
+## Tests
+
+- **Cómo correrlos:** `npm test` desde `server/`. Antes de cada corrida, `pretest` aplica las migraciones a la base de tests.
+- **Base separada:** `ruedas_test`, configurada en `server/.env.test`. Ese archivo no se sube porque tiene la contraseña; el modelo está en `.env.test.example`.
+- **Guardia de seguridad:** los tests se niegan a correr si la base no termina en `_test`, porque borran todo con `TRUNCATE` antes de cada test.
+- **Qué prueban** (`server/test/sale.test.js`):
+  1. Vender descuenta el stock y anular lo devuelve. Anular dos veces da 409.
+  2. Anular después de un ingreso a otro precio recalcula el costo promedio (55.000 → 52.500).
+  3. Sin stock suficiente, la venta se rechaza y no cambia nada (la transacción se deshace).
+- En los tres se verifica la regla de oro: la suma de movimientos = stock.
 
 ---
 
