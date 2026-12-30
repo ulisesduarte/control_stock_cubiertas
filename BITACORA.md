@@ -30,8 +30,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 1. Modelado | Prisma 7, tablas, relaciones, migraciones | ✅ |
 | 2. CRUD base | Productos y clientes, validación (Zod), errores centralizados | ✅ |
 | 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | ✅ |
-| 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | 🔄 en curso |
-| 5. Analítica | Ganancia por período, más vendidos, stock crítico, ventas por cliente | pendiente |
+| 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ✅ |
+| 5. Analítica | Ganancia por período, más vendidos, stock crítico, ventas por cliente | **siguiente** |
 | 6. Excel | Reportes .xlsx desde el backend | pendiente |
 | 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | pendiente |
 | 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
@@ -66,8 +66,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 3c | Ver usuarios y dar de baja | ✅ | `d34f1c3` |
 | 4 | Guardar qué usuario hizo cada venta y movimiento | ✅ | `3ec1540` |
 | 4b | Correcciones de la revisión (centavos, mensaje del límite, `.gitignore`) | ✅ | `2628ed1` |
-| 5 | Ocultar costos al empleado | ✅ | (hash en el próximo paso) |
-| 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | pendiente | |
+| 5 | Ocultar costos al empleado | ✅ | `76a031f` |
+| 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | ✅ | (hash en el próximo paso) |
 
 **Permisos:**
 
@@ -98,6 +98,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 - **Usuarios** (`server/test/user.test.js`): la contraseña se guarda cifrada y no sale en las respuestas; no se repiten emails.
 - **Login** (`server/test/auth.test.js`): el pase es válido y vence a las 12 h; clave incorrecta, email inexistente y usuario desactivado responden igual.
 - **Permisos** (`server/test/permissions.test.js`): cada ruta con cada rol, sin pase, y con pases vencidos o falsos. Al agregar una ruta, sumarla a la lista del test.
+- **Protecciones** (`server/test/security.test.js`): el login se frena después de 10 intentos fallidos; CORS y encabezados de seguridad.
 - Los archivos corren de a uno (`--test-concurrency=1`) porque comparten la base.
 - En los tres de ventas se verifica la regla de oro: la suma de movimientos = stock.
 
@@ -154,6 +155,9 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Baja de usuarios:** se desactivan, no se borran, para no perder quién hizo cada cosa. El pase que ya tenían deja de servir al instante. Nadie puede desactivarse a sí mismo. Si dos dueños se dieran de baja entre sí a la vez no quedaría ninguno: se arregla con `npm run create-owner` y otro email.
 - **Quién hizo qué** (`userId` en `Sale` y `StockMovement`): sale siempre del pase, nunca de lo que manda la persona. Quien anuló queda en el movimiento `ANULACION`. Está vacío en lo anterior al paso 4, porque no se registraba. `onDelete: Restrict`: la base no deja borrar a un usuario con historial.
 - **Costos ocultos** (`hideCosts` en `middlewares/auth.js`): al empleado se le sacan `costPrice` y `unitCost` de toda respuesta, en un solo lugar. Las ventas los siguen guardando. **Si se agrega un campo con costos o ganancias y otro nombre, sumarlo a `COST_FIELDS`** o dejar esa ruta solo para el dueño.
+- **Límite de login** (`auth.routes.js`): 10 intentos fallidos cada 15 minutos por conexión (IP); después responde 429. Entrar bien no gasta intentos. La cuenta vive en memoria: reiniciar la app la pone en cero.
+- **CORS:** desde un navegador solo puede usar la app la página de `CORS_ORIGIN` (`.env`). Si falta, se usa `http://localhost:5173`, la de Vite. No reemplaza al login: programas como Postman no pasan por CORS.
+- **Dependencias con fallas:** `npm audit` marca 4 que vienen con la herramienta `prisma` (`mysql2` y `effect`). La app no las carga al funcionar. El arreglo pide Prisma 8, que es un cambio grande.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
@@ -161,8 +165,10 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 
 ## Pendientes conocidos (para fases futuras)
 
-- **Fase 4:** faltan las protecciones generales (paso 6). También reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
+- **Usuarios:** falta reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
 - **Fase 5:** contar solo las ventas `COMPLETADA`. Ganancia = Σ (precio − costo) × cantidad − descuento. Agregar **gastos** (alquiler, sueldos…) para ver la ganancia neta y si hubo pérdida.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
+- **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.
+- **Prisma 8:** evaluar la actualización, que corrige las 4 dependencias con fallas.
 - **Paginación** en listados (marcado con `shortcut:`).
 - **Horario de verano:** si Argentina lo vuelve a usar, cambiar `AR_OFFSET` en `sale.service.js`.

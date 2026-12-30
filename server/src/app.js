@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import prisma from "./config/prisma.js";
 
 import productRoutes from "./routes/product.routes.js"
@@ -12,8 +13,11 @@ import { requireAuth, hideCosts } from "./middlewares/auth.js";
 
 const app = express();
 
-//permite que el servidor se comunique con el cliente
-app.use(cors());
+//encabezados de seguridad para el navegador
+app.use(helmet());
+//desde un navegador, solo la página del frontend puede usar la app (por defecto, la dirección de Vite)
+// con || y no ??: si CORS_ORIGIN quedara vacío, cors dejaría pasar a cualquier página
+app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
 //permite que el servidor reciba datos en formato JSON
 app.use(express.json());
 
