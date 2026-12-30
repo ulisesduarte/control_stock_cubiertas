@@ -18,3 +18,14 @@ export default function Dialog({ title, onClose, children }) {
         </dialog>
     );
 }
+
+// parte de una ventana que se abre y se cierra.
+// name compartido: al abrir una, el navegador cierra la otra
+export function Section({ title, open, children }) {
+    return (
+        <details name="section" open={open}>
+            <summary className="cursor-pointer py-3 text-lg font-semibold">{title}</summary>
+            <div className="pb-5">{children}</div>
+        </details>
+    );
+}

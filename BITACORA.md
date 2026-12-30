@@ -105,8 +105,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | # | Paso | Estado | Commit |
 |---|---|---|---|
 | 1 | Base de las pantallas, login y menú según el rol | ✅ | `91174a3` |
-| 2 | Cubiertas: ver y buscar; el dueño carga, edita y suma stock | ✅ | (hash en el próximo paso) |
-| 3 | Clientes | pendiente | |
+| 2 | Cubiertas: ver y buscar; el dueño carga, edita y suma stock | ✅ | `d66603f` |
+| 3 | Clientes: ver, buscar, cargar y editar; el dueño desactiva | ✅ | (hash en el próximo paso) |
 | 4 | Vender | pendiente | |
 | 5 | Ventas: historial y anulación | pendiente | |
 | 6 | Reportes: planilla estilo Excel y botón "Crear Excel" | pendiente | |
@@ -130,7 +130,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 - **Permisos** (`server/test/permissions.test.js`): cada ruta con cada rol, sin pase, y con pases vencidos o falsos. Al agregar una ruta, sumarla a la lista del test.
 - **Protecciones** (`server/test/security.test.js`): el login se frena después de 10 intentos fallidos; CORS y encabezados de seguridad.
 - **Reportes** (`server/test/report.test.js`): ganancia con descuento, anuladas, cambio de costo posterior, pérdida, período vacío, corte del día en hora argentina, y que el Excel tenga lo mismo que la planilla.
-- **Pantallas** (`client/test/`, con `npm test` desde `client/`): el buscador de cubiertas y la lectura de importes.
+- **Pantallas** (`client/test/`, con `npm test` desde `client/`): los buscadores de cubiertas y de clientes, y la lectura de importes.
 - Los archivos corren de a uno (`--test-concurrency=1`) porque comparten la base.
 - En los tres de ventas se verifica la regla de oro: la suma de movimientos = stock.
 
@@ -201,6 +201,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Rankings** (`getRanking` en `report.service.js`): el descuento es de toda la venta, así que se reparte entre los ítems en proporción a su precio. El último se lleva el resto, para que la suma dé igual que el resumen. Las marcas se juntan sin distinguir mayúsculas; un error de tipeo sigue apareciendo aparte. Las ventas sin cliente salen como "Cliente sin datos".
 - **Excel** (`excel.service.js`): sale de las mismas funciones que la planilla y el resumen, así que siempre coinciden. Los importes van como números y las fechas en hora argentina. Se usa `write-excel-file` y no `exceljs`, que sumaba 3 dependencias con fallas conocidas.
 - **Pantallas** (`client/`): Vite le pasa al servidor lo que empieza con `/api`, así la pantalla no necesita saber su dirección. La sesión se guarda en `sessionStorage`: aguanta una recarga y se borra al cerrar la pestaña. El menú según el rol es solo comodidad; el permiso lo controla el servidor. La letra es Bahnschrift, que ya viene con Windows.
+- **`ListPage.jsx`:** la pantalla con buscador, lista y ventanas que comparten Cubiertas y Clientes. Cada sección le pasa sus propios componentes.
 - **Sesión vencida:** si el servidor responde 401, `api.js` avisa y `App.jsx` vuelve al login con un mensaje.
 - **Importes en los formularios** (`format.js`): se escriben como texto, `80.000` o `80.000,50`. Un campo numérico del navegador leería `80.000` como 80. `80.5` se rechaza porque no se sabe si son miles o centavos.
 - **Editar una cubierta** manda solo lo que cambió, para no pisar un costo que se actualizó mientras la ventana estaba abierta.
@@ -211,6 +212,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 
 ## Pendientes conocidos (para fases futuras)
 
+- **Reactivar cubiertas y clientes:** desde la app no se puede.
 - **Usuarios:** falta reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
 - **Combustible de las entregas (futura actualización):** es el único gasto del negocio; no hay alquiler ni sueldos. Idea: registrar cada viaje, aparte de las ventas, y calcular km ÷ km por litro × precio del litro, guardando el precio de ese día. Hasta entonces, `profit` no lo descuenta.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.

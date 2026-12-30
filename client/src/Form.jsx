@@ -63,3 +63,13 @@ export function Select({ label, options, className = "", ...select }) {
         </label>
     );
 }
+
+// para desactivar: hay que tildar la casilla antes de poder enviarlo
+export const DeactivateForm = ({ button, onSubmit, children }) => (
+    <Form button={button} danger onSubmit={onSubmit}>
+        <p>{children}</p>
+        <label className="mt-3 flex items-center gap-3">
+            <input type="checkbox" required className="size-5" /> Sí, quiero desactivar
+        </label>
+    </Form>
+);

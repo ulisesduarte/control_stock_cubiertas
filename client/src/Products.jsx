@@ -1,74 +1,32 @@
-import { useEffect, useState } from "react";
 import { api } from "./api.js";
-import Dialog from "./Dialog.jsx";
-import { Field, Form, IntegerField, MoneyField, Select } from "./Form.jsx";
+import Dialog, { Section } from "./Dialog.jsx";
+import { DeactivateForm, Field, Form, IntegerField, MoneyField, Select } from "./Form.jsx";
 import { formatAmount, formatMoney, parseMoney } from "./format.js";
+import ListPage from "./ListPage.jsx";
 import { searchTires, tireName, tireSize } from "./tires.js";
 
 const TYPES = { AUTO: "Auto", CAMIONETA: "Camioneta", CAMION: "Camión" };
 
 export default function Products({ isOwner }) {
-    const [products, setProducts] = useState(null);
-    const [error, setError] = useState("");
-    const [query, setQuery] = useState("");
-    const [open, setOpen] = useState(null); // null, "new" o la cubierta que se está administrando
-    const [done, setDone] = useState("");
-
-    const load = async () => {
-        setError("");
-        try {
-            setProducts(await api("/products"));
-        } catch (err) {
-            setError(err.message);
-        }
-    };
-    useEffect(() => { load(); }, []);
-
-    const openDialog = (what) => {
-        setDone("");
-        setOpen(what);
-    };
-    const finish = (message) => {
-        setOpen(null);
-        setDone(message);
-        load();
-    };
-
-    const found = products && searchTires(products, query);
-
     return (
-        <>
-            <div className="mt-5 flex flex-wrap items-end gap-3">
-                <Field label="Buscar por medida, marca o modelo" type="search" required={false} placeholder="205 55 16" value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-60 flex-1" />
-                {isOwner && (
-                    <button onClick={() => openDialog("new")} className="rounded-md bg-caucho px-5 py-3 text-lg font-semibold text-white hover:bg-black">Cargar cubierta</button>
-                )}
-            </div>
-            <p role="status" className={done && "mt-4 rounded-md bg-franja px-4 py-3 text-lg"}>{done}</p>
-
-            {error && (
-                <p role="alert" className="mt-6 text-lg text-alerta">
-                    {error} <button onClick={load} className="underline">Probar de nuevo</button>
-                </p>
-            )}
-            {!products && !error && <p className="mt-6 text-lg text-gris">Cargando…</p>}
-            {found?.length === 0 && (
-                <p className="mt-6 text-lg text-gris">
-                    {products.length > 0
-                        ? `Ninguna cubierta coincide con “${query}”. Probá solo con la medida o solo con la marca.`
-                        : `Todavía no hay cubiertas cargadas.${isOwner ? " Empezá con “Cargar cubierta”." : ""}`}
-                </p>
-            )}
-            {found?.length > 0 && <ProductTable products={found} isOwner={isOwner} onOpen={openDialog} />}
-
-            {open === "new" && <NewProduct onClose={() => setOpen(null)} onDone={finish} />}
-            {open?.id && <ManageProduct product={open} onClose={() => setOpen(null)} onDone={finish} />}
-        </>
+        <ListPage
+            path="/products"
+            search={searchTires}
+            searchLabel="Buscar por medida, marca o modelo"
+            placeholder="205 55 16"
+            notFound="Probá solo con la medida o solo con la marca."
+            empty="Todavía no hay cubiertas cargadas."
+            addLabel={isOwner && "Cargar cubierta"}
+            isOwner={isOwner}
+            List={ProductList}
+            New={NewProduct}
+            Manage={ManageProduct}
+        />
     );
 }
 
 // en pantallas chicas cada fila se acomoda en dos renglones, por eso el grid
-function ProductTable({ products, isOwner, onOpen }) {
+function ProductList({ items, isOwner, onOpen }) {
     return (
         <table className="mt-6 w-full rounded-lg bg-white text-left max-lg:block">
             <thead className="text-sm text-gris max-lg:sr-only">
@@ -81,7 +39,7 @@ function ProductTable({ products, isOwner, onOpen }) {
                 </tr>
             </thead>
             <tbody className="max-lg:block">
-                {products.map((p) => (
+                {items.map((p) => (
                     <tr key={p.id} className="border-t border-taller max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:p-3 lg:*:px-4 lg:*:py-3">
                         <td>
                             <span className="block text-xl font-bold whitespace-nowrap">{tireSize(p)}</span>
@@ -154,7 +112,7 @@ function NewProduct({ onClose, onDone }) {
     );
 }
 
-function ManageProduct({ product, onClose, onDone }) {
+function ManageProduct({ item: product, onClose, onDone }) {
     const path = `/products/${product.id}`;
     const name = tireName(product);
 
@@ -206,24 +164,11 @@ function ManageProduct({ product, onClose, onDone }) {
                     </Form>
                 </Section>
                 <Section title="Desactivar">
-                    <Form button="Desactivar cubierta" danger onSubmit={deactivate}>
-                        <p>Deja de aparecer en la lista y no se puede vender. Las ventas anteriores no se pierden. Desde la app no se puede volver a activar.</p>
-                        <label className="mt-3 flex items-center gap-3">
-                            <input type="checkbox" required className="size-5" /> Sí, quiero desactivarla
-                        </label>
-                    </Form>
+                    <DeactivateForm button="Desactivar cubierta" onSubmit={deactivate}>
+                        Deja de aparecer en la lista y no se puede vender. Las ventas anteriores no se pierden. Desde la app no se puede volver a activar.
+                    </DeactivateForm>
                 </Section>
             </div>
         </Dialog>
-    );
-}
-
-// name compartido: al abrir una sección, el navegador cierra la otra
-function Section({ title, open, children }) {
-    return (
-        <details name="manage" open={open}>
-            <summary className="cursor-pointer py-3 text-lg font-semibold">{title}</summary>
-            <div className="pb-5">{children}</div>
-        </details>
     );
 }
