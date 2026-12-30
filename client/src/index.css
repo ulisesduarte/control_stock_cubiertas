@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+    --color-caucho: #212529; /* la cubierta: textos, menú y botones */
+    --color-franja: #f7c600; /* la franja pintada de una cubierta nueva: lo que está activo */
+    --color-taller: #eef0f2; /* fondo de las pantallas */
+    --color-gris: #59626b; /* textos secundarios */
+    --color-alerta: #b3261e; /* errores */
+
+    /* Bahnschrift ya viene con Windows; en el resto usa la del sistema */
+    --font-sans: Bahnschrift, "DIN Alternate", Roboto, system-ui, sans-serif;
+
+    --animate-rodar: rodar 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+    @keyframes rodar {
+        from { transform: translateX(-40%) rotate(-140deg); }
+    }
+}
+
+@layer base {
+    body { @apply bg-taller text-caucho; }
+    button:not(:disabled) { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--color-caucho); outline-offset: 2px; }
+}

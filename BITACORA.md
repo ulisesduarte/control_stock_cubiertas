@@ -33,7 +33,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ✅ |
 | 5. Analítica | Ganancia por período, más vendidos, ventas por tipo de cliente | ✅ |
 | 6. Excel | Planilla de ventas del dueño y descarga en .xlsx | ✅ (servidor; la pantalla y el botón van en la 7) |
-| 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | **siguiente** |
+| 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | 🔄 en curso |
 | 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
 
 ### Fase 3: pasos
@@ -98,7 +98,21 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 
 | # | Paso | Estado | Commit |
 |---|---|---|---|
-| 1 | Planilla de ventas, resumen por año y descarga en Excel | ✅ | (hash en el próximo paso) |
+| 1 | Planilla de ventas, resumen por año y descarga en Excel | ✅ | `edbfc2e` |
+
+### Fase 7: pasos
+
+| # | Paso | Estado | Commit |
+|---|---|---|---|
+| 1 | Base de las pantallas, login y menú según el rol | ✅ | (hash en el próximo paso) |
+| 2 | Cubiertas: ver y buscar; el dueño carga, edita y suma stock | pendiente | |
+| 3 | Clientes | pendiente | |
+| 4 | Vender | pendiente | |
+| 5 | Ventas: historial y anulación | pendiente | |
+| 6 | Reportes: planilla estilo Excel y botón "Crear Excel" | pendiente | |
+| 7 | Usuarios: alta y baja de empleados | pendiente | |
+
+**Cómo abrir la app:** hacen falta dos terminales, una con `npm run dev` en `server/` y otra con `npm run dev` en `client/`. Después, abrir `http://localhost:5173`. La primera vez, `npm install` en cada carpeta.
 
 ---
 
@@ -185,6 +199,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Mes a mes y semana a semana** (`listPeriods` en `report.service.js`): las semanas van de lunes a domingo. Los períodos sin ventas que quedan en el medio salen en cero, para que no parezca que faltan. Si el rango corta un mes o una semana, ese período sale incompleto.
 - **Rankings** (`getRanking` en `report.service.js`): el descuento es de toda la venta, así que se reparte entre los ítems en proporción a su precio. El último se lleva el resto, para que la suma dé igual que el resumen. Las marcas se juntan sin distinguir mayúsculas; un error de tipeo sigue apareciendo aparte. Las ventas sin cliente salen como "Cliente sin datos".
 - **Excel** (`excel.service.js`): sale de las mismas funciones que la planilla y el resumen, así que siempre coinciden. Los importes van como números y las fechas en hora argentina. Se usa `write-excel-file` y no `exceljs`, que sumaba 3 dependencias con fallas conocidas.
+- **Pantallas** (`client/`): Vite le pasa al servidor lo que empieza con `/api`, así la pantalla no necesita saber su dirección. La sesión se guarda en `sessionStorage`: aguanta una recarga y se borra al cerrar la pestaña. El menú según el rol es solo comodidad; el permiso lo controla el servidor. La letra es Bahnschrift, que ya viene con Windows.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
@@ -197,6 +212,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.
 - **Prisma 8:** evaluar la actualización, que corrige las 4 dependencias con fallas.
+- **Sesión vencida (Fase 7, paso 2):** si el servidor responde 401, volver al login con un aviso.
 - **Apartado del dueño (Fase 7):** planilla con aspecto de Excel, elegir semana, mes o año, y un botón "Crear Excel" que baje lo que se está viendo. Pensado para quien no sabe manejar la app.
 - **Pantalla (Fase 7):** mostrar todas las fechas en hora argentina; la API las manda en UTC.
 - **Paginación** en listados (marcado con `shortcut:`).
