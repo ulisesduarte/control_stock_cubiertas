@@ -17,7 +17,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
   - Los errores de negocio se lanzan con `AppError(mensaje, status)` y `errorHandler` los responde.
 - **Nada se borra:** productos y clientes se desactivan (`active: false`) y las ventas se anulan (`ANULADA`).
 - **Plata:** siempre `Decimal(12,2)`, nunca números comunes de JavaScript. En el JSON los importes llegan como texto (`"72000"`).
-- **Fechas:** la base guarda en UTC. Los filtros por día usan la hora de Argentina (`-03:00`).
+- **Fechas:** la base guarda en UTC (3 horas adelantada) y se queda así: es el mismo momento, y no depende de dónde esté el servidor. Los filtros y reportes usan la hora de Argentina (`-03:00`).
 - **`shortcut:`:** comentario que marca un atajo con un límite conocido y dice cuándo mejorarlo.
 
 ---
@@ -88,9 +88,9 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 
 | # | Paso | Estado | Commit |
 |---|---|---|---|
-| 1 | Resumen de un período: ventas, costo y ganancia | ✅ | (hash en el próximo paso) |
-| 2 | Gastos (alquiler, sueldos…) y ganancia neta | pendiente | |
-| 3 | Mes a mes y semana a semana | pendiente | |
+| 1 | Resumen de un período: ventas, costo y ganancia | ✅ | `50719a6` |
+| 2 | Gastos y ganancia neta | postergado (ver Pendientes) | |
+| 3 | Mes a mes y semana a semana | ✅ | (hash en el próximo paso) |
 | 4 | Rankings: cubierta, marca, forma de pago, tipo de cliente | pendiente | |
 | 5 | Stock crítico | pendiente | |
 
@@ -144,6 +144,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 | POST | `/api/sales` | Crea una venta |
 | POST | `/api/sales/:id/cancel` | Anula una venta |
 | GET | `/api/reports/summary?from=AAAA-MM-DD&to=AAAA-MM-DD` | Resumen del período (solo dueño): `sales`, `units`, `revenue` (cobrado, con el descuento ya restado), `discounts`, `cost`, `profit` (sin descontar gastos) |
+| GET | `/api/reports/periods?group=month&from=...&to=...` | Lo mismo, mes a mes (`month`, por defecto) o semana a semana (`week`). `start` es el primer día de cada período (solo dueño) |
 
 ---
 
@@ -172,6 +173,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Dependencias con fallas:** `npm audit` marca 4 que vienen con la herramienta `prisma` (`mysql2` y `effect`). La app no las carga al funcionar. El arreglo pide Prisma 8, que es un cambio grande.
 - **Ganancia de un período** (`report.service.js`): suma del total de las ventas `COMPLETADA` menos el costo que tenían las cubiertas al venderse. Una venta anulada sale del período en que se vendió, aunque se anule después.
 - **`dateRange`** (`sale.service.js`): arma el filtro de fechas en hora argentina. Lo comparten el listado de ventas y los reportes, así un mismo día significa lo mismo en los dos.
+- **Mes a mes y semana a semana** (`listPeriods` en `report.service.js`): las semanas van de lunes a domingo. Los períodos sin ventas que quedan en el medio salen en cero, para que no parezca que faltan. Si el rango corta un mes o una semana, ese período sale incompleto.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
@@ -180,9 +182,10 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 ## Pendientes conocidos (para fases futuras)
 
 - **Usuarios:** falta reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
-- **Fase 5:** agregar **gastos** (alquiler, sueldos…) para ver la ganancia neta y si hubo pérdida.
+- **Combustible de las entregas (futura actualización):** es el único gasto del negocio; no hay alquiler ni sueldos. Idea: registrar cada viaje, aparte de las ventas, y calcular km ÷ km por litro × precio del litro, guardando el precio de ese día. Hasta entonces, `profit` no lo descuenta.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.
 - **Prisma 8:** evaluar la actualización, que corrige las 4 dependencias con fallas.
+- **Pantalla (Fase 7):** mostrar todas las fechas en hora argentina; la API las manda en UTC.
 - **Paginación** en listados (marcado con `shortcut:`).
 - **Horario de verano:** si Argentina lo vuelve a usar, cambiar `AR_OFFSET` en `sale.service.js`.

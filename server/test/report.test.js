@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import prisma from "../src/config/prisma.js";
 import { createProduct, updateProduct } from "../src/services/product.service.js";
 import { createSale, cancelSale } from "../src/services/sale.service.js";
-import { getSummary } from "../src/services/report.service.js";
-import { dateRangeSchema } from "../src/validators/sale.validator.js";
+import { getSummary, listPeriods } from "../src/services/report.service.js";
+import { dateRangeSchema, periodsSchema } from "../src/validators/sale.validator.js";
 
 let owner;
 let product;
@@ -61,4 +61,32 @@ test("vender por debajo del costo da pérdida, y un período sin ventas da cero"
 test("fechas al revés se rechazan, para no mostrar un cero engañoso", () => {
     assert.equal(dateRangeSchema.safeParse({ from: "2026-03-31", to: "2026-03-01" }).success, false);
     assert.equal(dateRangeSchema.safeParse({ from: "2026-03-01", to: "2026-03-01" }).success, true);
+});
+
+const periods = async (query) =>
+    (await listPeriods(periodsSchema.parse(query))).map((p) => [p.start, p.sales, p.profit.toString()]);
+
+test("mes a mes: hora argentina, cambio de año y un mes sin ventas en cero", async () => {
+    await sellOn("2026-11-30T23:59:59-03:00", 1); // en UTC ya es diciembre
+    await sellOn("2027-01-01T00:00:00-03:00", 1);
+    await sellOn("2027-01-31T23:59:59-03:00", 2); // en UTC ya es febrero
+
+    assert.deepEqual(await periods({}), [["2026-11-01", 1, "30000"], ["2026-12-01", 0, "0"], ["2027-01-01", 2, "90000"]]);
+    assert.deepEqual(await periods({ from: "2028-01-01" }), []);
+});
+
+test("semana a semana: de lunes a domingo", async () => {
+    await sellOn("2026-12-27T23:59:59-03:00", 1); // domingo
+    await sellOn("2026-12-28T00:00:00-03:00", 1); // lunes
+    await sellOn("2027-01-03T23:59:59-03:00", 1); // domingo de esa misma semana, ya en otro año
+    await sellOn("2027-01-11T12:00:00-03:00", 1); // deja una semana vacía en el medio
+
+    assert.deepEqual(await periods({ group: "week" }), [
+        ["2026-12-21", 1, "30000"], ["2026-12-28", 2, "60000"], ["2027-01-04", 0, "0"], ["2027-01-11", 1, "30000"],
+    ]);
+});
+
+test("el reporte por períodos valida la agrupación y las fechas", () => {
+    assert.equal(periodsSchema.safeParse({ group: "year" }).success, false);
+    assert.equal(periodsSchema.safeParse({ from: "2026-03-31", to: "2026-03-01" }).success, false);
 });

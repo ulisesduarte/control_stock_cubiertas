@@ -24,3 +24,8 @@ export const dateRangeSchema = z.object({
     message: "La fecha desde no puede ser posterior a la fecha hasta",
     path: ["from"],
 });
+
+// reporte mes a mes o semana a semana
+export const periodsSchema = dateRangeSchema.safeExtend({
+    group: z.enum(["month", "week"]).default("month"),
+});
