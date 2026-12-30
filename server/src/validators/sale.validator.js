@@ -25,9 +25,9 @@ export const dateRangeSchema = z.object({
     path: ["from"],
 });
 
-// reporte mes a mes o semana a semana
+// reporte por año, mes o semana, y su Excel
 export const periodsSchema = dateRangeSchema.safeExtend({
-    group: z.enum(["month", "week"]).default("month"),
+    group: z.enum(["year", "month", "week"]).default("month"),
 });
 
 // ranking de ventas

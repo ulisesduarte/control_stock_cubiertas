@@ -32,8 +32,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 3. Stock y ventas | Transacciones, bloqueo de filas, snapshot de precios | ✅ |
 | 4. Seguridad | Login (JWT), roles, helmet, rate limiting, CORS | ✅ |
 | 5. Analítica | Ganancia por período, más vendidos, ventas por tipo de cliente | ✅ |
-| 6. Excel | Reportes .xlsx desde el backend | **siguiente** |
-| 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | pendiente |
+| 6. Excel | Planilla de ventas del dueño y descarga en .xlsx | ✅ (servidor; la pantalla y el botón van en la 7) |
+| 7. Frontend | React + Vite + Tailwind: formularios, tablas, dashboard | **siguiente** |
 | 8. Cierre | Tests de la lógica crítica, logs, despliegue | pendiente |
 
 ### Fase 3: pasos
@@ -92,7 +92,13 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 2 | Gastos y ganancia neta | postergado (ver Pendientes) | |
 | 3 | Mes a mes y semana a semana | ✅ | `16ecc63` |
 | 4 | Rankings: cubierta, marca, forma de pago, tipo de cliente | ✅ | `3ff1bdf` |
-| 5 | Stock crítico (lista de cubiertas a reponer) | descartado: se compra para vender, no para acumular. También se sacó el campo `minStock` | (hash en el próximo paso) |
+| 5 | Stock crítico (lista de cubiertas a reponer) | descartado: se compra para vender, no para acumular. También se sacó el campo `minStock` | `b482d8a` |
+
+### Fase 6: pasos
+
+| # | Paso | Estado | Commit |
+|---|---|---|---|
+| 1 | Planilla de ventas, resumen por año y descarga en Excel | ✅ | (hash en el próximo paso) |
 
 ---
 
@@ -109,7 +115,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 - **Login** (`server/test/auth.test.js`): el pase es válido y vence a las 12 h; clave incorrecta, email inexistente y usuario desactivado responden igual.
 - **Permisos** (`server/test/permissions.test.js`): cada ruta con cada rol, sin pase, y con pases vencidos o falsos. Al agregar una ruta, sumarla a la lista del test.
 - **Protecciones** (`server/test/security.test.js`): el login se frena después de 10 intentos fallidos; CORS y encabezados de seguridad.
-- **Reportes** (`server/test/report.test.js`): ganancia con descuento, anuladas, cambio de costo posterior, pérdida, período vacío y corte del día en hora argentina.
+- **Reportes** (`server/test/report.test.js`): ganancia con descuento, anuladas, cambio de costo posterior, pérdida, período vacío, corte del día en hora argentina, y que el Excel tenga lo mismo que la planilla.
 - Los archivos corren de a uno (`--test-concurrency=1`) porque comparten la base.
 - En los tres de ventas se verifica la regla de oro: la suma de movimientos = stock.
 
@@ -144,8 +150,10 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 | POST | `/api/sales` | Crea una venta |
 | POST | `/api/sales/:id/cancel` | Anula una venta |
 | GET | `/api/reports/summary?from=AAAA-MM-DD&to=AAAA-MM-DD` | Resumen del período (solo dueño): `sales`, `units`, `revenue` (cobrado, con el descuento ya restado), `discounts`, `cost`, `profit` (sin descontar gastos) |
-| GET | `/api/reports/periods?group=month&from=...&to=...` | Lo mismo, mes a mes (`month`, por defecto) o semana a semana (`week`). `start` es el primer día de cada período (solo dueño) |
+| GET | `/api/reports/periods?group=month&from=...&to=...` | Lo mismo, mes a mes (`month`, por defecto), semana a semana (`week`) o año a año (`year`). `start` es el primer día de cada período (solo dueño) |
 | GET | `/api/reports/ranking?by=product&from=...&to=...` | Ranking por `product` (por defecto), `brand`, `paymentMethod` o `customerType`, de más a menos cubiertas vendidas (solo dueño) |
+| GET | `/api/reports/sales?from=...&to=...` | La planilla: una fila por cubierta vendida, con cliente, forma de pago, quién vendió, costo y ganancia (solo dueño) |
+| GET | `/api/reports/sales/excel?group=month&from=...&to=...` | Descarga `ventas.xlsx` con la planilla y el resumen, agrupado como en `periods` (solo dueño) |
 
 ---
 
@@ -176,6 +184,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **`dateRange`** (`sale.service.js`): arma el filtro de fechas en hora argentina. Lo comparten el listado de ventas y los reportes, así un mismo día significa lo mismo en los dos.
 - **Mes a mes y semana a semana** (`listPeriods` en `report.service.js`): las semanas van de lunes a domingo. Los períodos sin ventas que quedan en el medio salen en cero, para que no parezca que faltan. Si el rango corta un mes o una semana, ese período sale incompleto.
 - **Rankings** (`getRanking` en `report.service.js`): el descuento es de toda la venta, así que se reparte entre los ítems en proporción a su precio. El último se lleva el resto, para que la suma dé igual que el resumen. Las marcas se juntan sin distinguir mayúsculas; un error de tipeo sigue apareciendo aparte. Las ventas sin cliente salen como "Cliente sin datos".
+- **Excel** (`excel.service.js`): sale de las mismas funciones que la planilla y el resumen, así que siempre coinciden. Los importes van como números y las fechas en hora argentina. Se usa `write-excel-file` y no `exceljs`, que sumaba 3 dependencias con fallas conocidas.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
@@ -188,6 +197,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.
 - **Prisma 8:** evaluar la actualización, que corrige las 4 dependencias con fallas.
+- **Apartado del dueño (Fase 7):** planilla con aspecto de Excel, elegir semana, mes o año, y un botón "Crear Excel" que baje lo que se está viendo. Pensado para quien no sabe manejar la app.
 - **Pantalla (Fase 7):** mostrar todas las fechas en hora argentina; la API las manda en UTC.
 - **Paginación** en listados (marcado con `shortcut:`).
 - **Horario de verano:** si Argentina lo vuelve a usar, cambiar `AR_OFFSET` en `sale.service.js`.

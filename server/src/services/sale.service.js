@@ -139,6 +139,9 @@ export const dateRange = ({ from, to }) => {
 // día en Argentina de una fecha guardada en UTC (AAAA-MM-DD, que es el formato de fechas de Suecia)
 export const localDay = (date) => date.toLocaleDateString("sv-SE", { timeZone: AR_OFFSET });
 
+// la misma fecha corrida a hora argentina, para el Excel: sus celdas no tienen zona horaria
+export const localTime = (date) => new Date(`${date.toLocaleString("sv-SE", { timeZone: AR_OFFSET })}Z`);
+
 // listar ventas, de la más nueva a la más vieja, opcionalmente entre dos fechas
 // shortcut: sin paginación, alcanza mientras el volumen sea de un local; paginar si la lista se vuelve lenta
 export const listSales = async ({ from, to }) => {

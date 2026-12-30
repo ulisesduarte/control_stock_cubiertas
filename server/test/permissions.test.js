@@ -32,7 +32,7 @@ const call = async (method, path, token, body) => {
         headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
         body: body && JSON.stringify(body),
     });
-    return { status: res.status, body: await res.json() };
+    return { status: res.status, body: await res.json().catch(() => null) }; // el Excel no es JSON
 };
 
 const OWNER_ONLY = [
@@ -41,6 +41,7 @@ const OWNER_ONLY = [
     ["DELETE", "/api/customers/1"], ["POST", "/api/sales/1/cancel"], ["POST", "/api/users"],
     ["GET", "/api/users"], ["DELETE", "/api/users/1"],
     ["GET", "/api/reports/summary"], ["GET", "/api/reports/periods"], ["GET", "/api/reports/ranking"],
+    ["GET", "/api/reports/sales"], ["GET", "/api/reports/sales/excel"],
 ];
 const EVERYONE = [
     ["GET", "/api/products"], ["GET", "/api/products/1"],
@@ -189,4 +190,13 @@ test("el empleado no recibe costos en ninguna ruta, y la venta los guarda igual"
     assert.equal(costPrice, "51234");
     assert.deepEqual(asEmployee, rest);
     assert.equal((await call("GET", "/api/sales/2", tokenFor(owner))).body.items[0].unitCost, "51234");
+});
+
+test("el Excel se descarga como archivo", async () => {
+    const res = await fetch(`http://localhost:${server.address().port}/api/reports/sales/excel`, {
+        headers: { Authorization: `Bearer ${tokenFor(owner)}` },
+    });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type"), /spreadsheetml/);
+    assert.equal(res.headers.get("content-disposition"), 'attachment; filename="ventas.xlsx"');
 });
