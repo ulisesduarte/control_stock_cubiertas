@@ -39,6 +39,7 @@ const OWNER_ONLY = [
     ["POST", "/api/products"], ["PATCH", "/api/products/1"], ["DELETE", "/api/products/1"],
     ["POST", "/api/products/1/ingresses"], ["POST", "/api/products/1/adjustments"], ["GET", "/api/products/1/movements"],
     ["DELETE", "/api/customers/1"], ["POST", "/api/sales/1/cancel"], ["POST", "/api/users"],
+    ["GET", "/api/users"], ["DELETE", "/api/users/1"],
 ];
 const EVERYONE = [
     ["GET", "/api/products"], ["GET", "/api/products/1"],
@@ -96,6 +97,28 @@ test("el dueño crea un empleado que puede entrar", async () => {
 
     const login = await call("POST", "/api/auth/login", null, { email: data.email, password: data.password });
     assert.equal((await call("GET", "/api/products", login.body.token)).status, 200);
+});
+
+test("el dueño da de baja a un empleado y su pase deja de servir al instante", async () => {
+    const active = tokenFor(employee);
+    assert.equal((await call("GET", "/api/products", active)).status, 200);
+
+    const removed = await call("DELETE", `/api/users/${employee.id}`, tokenFor(owner));
+    assert.equal(removed.status, 200);
+    assert.equal("passwordHash" in removed.body, false);
+    assert.equal((await call("GET", "/api/products", active)).status, 401);
+    const login = await call("POST", "/api/auth/login", null, { email: employee.email, password: "clave-de-prueba" });
+    assert.equal(login.status, 401);
+
+    const { body: users } = await call("GET", "/api/users", tokenFor(owner));
+    assert.deepEqual(users.map((u) => [u.name, u.active]), [["Persona A", true], ["Persona B", false]]);
+    assert.equal(users.some((u) => "passwordHash" in u), false);
+});
+
+test("nadie puede desactivar su propia cuenta", async () => {
+    assert.equal((await call("DELETE", `/api/users/${owner.id}`, tokenFor(owner))).status, 400);
+    assert.equal((await call("GET", "/api/users", tokenFor(owner))).status, 200); // sigue entrando
+    assert.equal((await call("DELETE", "/api/users/999", tokenFor(owner))).status, 404);
 });
 
 test("el límite de descuento usa el rol del pase, no lo que manda la persona", async () => {

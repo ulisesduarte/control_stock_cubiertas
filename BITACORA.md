@@ -62,7 +62,8 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 1 | Usuarios: tabla, rol y contraseña cifrada, comando `create-owner` | ✅ | `78a5e89` |
 | 2 | Login con email y contraseña, devuelve un JWT | ✅ | `00e9add` |
 | 3 | Permisos: exigir el JWT y revisar el rol en cada ruta; crear empleados | ✅ | `2912edb` |
-| 3b | Límite de descuento del empleado (10 %) | ✅ | (hash en el próximo paso) |
+| 3b | Límite de descuento del empleado (10 %) | ✅ | `4493b34` |
+| 3c | Ver usuarios y dar de baja | ✅ | (hash en el próximo paso) |
 | 4 | Guardar qué usuario hizo cada venta y movimiento | pendiente | |
 | 5 | Ocultar costos al empleado | pendiente | |
 | 6 | Límite de intentos de login, helmet, CORS y dependencias con fallas conocidas (`npm audit fix`) | pendiente | |
@@ -77,7 +78,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | Anular ventas | ✅ | ❌ |
 | Crear, editar o desactivar productos | ✅ | ❌ |
 | Ingresos, ajustes e historial de stock | ✅ | ❌ |
-| Crear usuarios | ✅ | ❌ |
+| Ver, crear y dar de baja usuarios | ✅ | ❌ |
 
 **Crear el primer dueño:** `npm run create-owner` desde `server/`. La contraseña no se ve al escribirla.
 
@@ -108,6 +109,8 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 |---|---|---|
 | GET | `/health` | Estado del servidor y de la base |
 | POST | `/api/auth/login` | Entra con email y contraseña; devuelve `token` y los datos del usuario |
+| GET | `/api/users` | Lista los usuarios, también los desactivados (solo dueño) |
+| DELETE | `/api/users/:id` | Desactiva un usuario (solo dueño, y no a sí mismo) |
 | POST | `/api/users` | Crea un usuario (solo dueño; sin aclarar el rol, queda `EMPLEADO`) |
 | GET | `/api/products` | Lista los productos activos |
 | GET | `/api/products/:id` | Un producto |
@@ -146,6 +149,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Login sin pistas:** mismo mensaje y misma demora si falla el email o la contraseña, para que nadie averigüe quién tiene cuenta.
 - **Cerrado por defecto:** `requireAuth` está en `app.js` antes de todas las rutas. Una ruta nueva nace protegida aunque uno se olvide.
 - **Límite de descuento** (`EMPLOYEE_MAX_DISCOUNT` en `sale.service.js`): sin él, un empleado podía vender a $0 con un descuento del 100 %. Se calcula sobre el total de la venta.
+- **Baja de usuarios:** se desactivan, no se borran, para no perder quién hizo cada cosa. El pase que ya tenían deja de servir al instante. Nadie puede desactivarse a sí mismo, así siempre queda un dueño.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.
 
@@ -153,7 +157,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 
 ## Pendientes conocidos (para fases futuras)
 
-- **Fase 4:** falta guardar quién vendió, anuló o ajustó (paso 4) y ocultar los costos al empleado (paso 5). También desactivar usuarios y cambiar o recuperar la contraseña.
+- **Fase 4:** falta guardar quién vendió, anuló o ajustó (paso 4) y ocultar los costos al empleado (paso 5). También reactivar usuarios (hoy hay que hacerlo en la base) y cambiar o recuperar la contraseña.
 - **Fase 5:** contar solo las ventas `COMPLETADA`. Ganancia = Σ (precio − costo) × cantidad − descuento. Agregar **gastos** (alquiler, sueldos…) para ver la ganancia neta y si hubo pérdida.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
 - **Paginación** en listados (marcado con `shortcut:`).
