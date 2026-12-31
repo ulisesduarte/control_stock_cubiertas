@@ -101,8 +101,8 @@ export default function Sell({ isOwner }) {
                                     <legend>Forma de pago</legend>
                                     <div className="mt-1 flex flex-wrap gap-2">
                                         {Object.entries(PAYMENTS).map(([value, name]) => (
-                                            <label key={value} className="flex cursor-pointer items-center gap-2 rounded-md border border-gris px-3 py-2.5 has-checked:bg-franja has-checked:font-semibold">
-                                                <input type="radio" name="paymentMethod" value={value} required className="accent-caucho" /> {name}
+                                            <label key={value} className="flex cursor-pointer items-center gap-2 rounded-md border border-gris px-3 py-2.5 has-checked:bg-caucho has-checked:font-semibold has-checked:text-white">
+                                                <input type="radio" name="paymentMethod" value={value} required className="accent-marca" /> {name}
                                             </label>
                                         ))}
                                     </div>
@@ -217,7 +217,7 @@ function CustomerPicker({ customers, customer, onPick, onNew }) {
 // los importes salen de lo que guardó el servidor, no de lo que calculó la pantalla
 function Receipt({ sale, cart, customer, priceChanged }) {
     return (
-        <div className="mt-5 rounded-lg bg-franja p-5">
+        <div className="mt-5 rounded-lg bg-caucho p-5 text-white">
             <h2 className="text-2xl font-bold">Venta {sale.id} registrada: {formatMoney(sale.total)}</h2>
             {priceChanged && <p className="mt-1 font-semibold">Cambió un precio mientras armabas la venta. El total que vale es este.</p>}
             <ul className="mt-2">

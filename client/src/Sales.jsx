@@ -18,7 +18,7 @@ export default function Sales({ isOwner }) {
     return (
         <>
             <div className="mt-5"><PeriodPicker value={range} onChange={setRange} /></div>
-            <p role="status" className={done && "mt-4 rounded-md bg-franja px-4 py-3 text-lg"}>{done}</p>
+            <p role="status" className={done && "mt-4 rounded-md bg-caucho px-4 py-3 text-lg text-white"}>{done}</p>
             <LoadState {...state} reload={reload} />
             {sales?.length === 0 && <p className="mt-6 text-lg text-gris">No hay ventas en estas fechas.</p>}
             {sales?.length > 0 && <>

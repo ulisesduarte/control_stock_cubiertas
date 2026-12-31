@@ -1,10 +1,11 @@
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import Customers from "./Customers.jsx";
-import { PasswordDialog } from "./Password.jsx";
+import Logo from "./Logo.jsx";
 import Products from "./Products.jsx";
 import Reports from "./Reports.jsx";
 import Sales from "./Sales.jsx";
 import Sell from "./Sell.jsx";
+import UserMenu from "./UserMenu.jsx";
 import Users from "./Users.jsx";
 
 const SECTIONS = [
@@ -32,40 +33,25 @@ export default function Layout({ user, onSession, onLogout }) {
     const isOwner = user.role === "DUENO";
     const sections = SECTIONS.filter((section) => isOwner || !section.owner);
     const current = useSection(sections);
-    const [changingPassword, setChangingPassword] = useState(false);
 
     return (
         <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-            <header className="flex flex-col bg-caucho p-4 text-white md:sticky md:top-0 md:h-dvh">
-                <p className="px-3 text-xl font-bold">Control de cubiertas</p>
-                <nav aria-label="Secciones" className="mt-4 flex flex-wrap gap-1 md:mt-8 md:flex-col">
+            <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 bg-caucho p-4 text-white md:flex md:flex-col md:items-stretch md:sticky md:top-0 md:h-dvh">
+                <Logo className="text-lg md:px-2 md:text-xl" />
+                <nav aria-label="Secciones" className="mt-3 flex flex-wrap gap-1 max-md:col-span-2 md:mt-8 md:flex-col">
                     {sections.map(({ id, name }) => (
                         <a
                             key={id}
                             href={`#${id}`}
                             aria-current={id === current.id ? "page" : undefined}
-                            className="rounded-md px-3 py-2 text-lg outline-franja hover:bg-white/10 aria-[current=page]:bg-franja aria-[current=page]:font-semibold aria-[current=page]:text-caucho"
+                            className="rounded-md px-3 py-2 text-lg outline-white hover:bg-white/10 aria-[current=page]:bg-marca aria-[current=page]:font-semibold"
                         >
                             {name}
                         </a>
                     ))}
                 </nav>
-                <div className="mt-4 flex items-center justify-between gap-3 px-3 md:mt-auto md:block">
-                    <p>
-                        {user.name}
-                        <span className="block text-sm text-white/70">{isOwner ? "Dueño" : "Empleado"}</span>
-                    </p>
-                    <div className="flex flex-wrap justify-end gap-2 md:mt-3 md:flex-col">
-                        <button onClick={() => setChangingPassword(true)} className="rounded-md px-3 py-2 underline outline-franja hover:bg-white/10">
-                            Cambiar contraseña
-                        </button>
-                        <button onClick={onLogout} className="rounded-md border border-white/40 px-3 py-2 outline-franja hover:bg-white/10">
-                            Cerrar sesión
-                        </button>
-                    </div>
-                </div>
+                <UserMenu user={user} onSession={onSession} onLogout={onLogout} />
             </header>
-            {changingPassword && <PasswordDialog onSession={onSession} onClose={() => setChangingPassword(false)} />}
 
             <main className="min-w-0 p-4 md:p-10">
                 <h1 className="text-3xl font-bold">{current.name}</h1>

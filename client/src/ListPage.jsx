@@ -42,7 +42,7 @@ export default function ListPage({ path, search, searchLabel, placeholder, notFo
                     <button onClick={() => openDialog("new")} className="rounded-md bg-caucho px-5 py-3 text-lg font-semibold text-white hover:bg-black">{addLabel}</button>
                 )}
             </div>
-            <p role="status" className={done && "mt-4 rounded-md bg-franja px-4 py-3 text-lg"}>{done}</p>
+            <p role="status" className={done && "mt-4 rounded-md bg-caucho px-4 py-3 text-lg text-white"}>{done}</p>
 
             {error && (
                 <p role="alert" className="mt-6 text-lg text-alerta">

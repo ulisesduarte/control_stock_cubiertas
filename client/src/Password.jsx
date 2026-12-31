@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "./api.js";
 import Dialog from "./Dialog.jsx";
 import { Field, Form } from "./Form.jsx";
+import Logo from "./Logo.jsx";
 
 // onDone recibe la sesión nueva: al cambiar la contraseña, la anterior deja de servir
 function PasswordForm({ currentLabel, onDone }) {
@@ -21,7 +22,7 @@ function PasswordForm({ currentLabel, onDone }) {
     );
 }
 
-// se abre desde el menú
+// se abre desde el menú de usuario
 export function PasswordDialog({ onSession, onClose }) {
     const [done, setDone] = useState(false);
     const finish = (session) => {
@@ -31,7 +32,7 @@ export function PasswordDialog({ onSession, onClose }) {
     return (
         <Dialog title="Cambiar contraseña" onClose={onClose}>
             {done
-                ? <p role="status" className="mt-5 rounded-md bg-franja px-4 py-3 text-lg">Cambiaste tu contraseña. Si tenías la app abierta en otro lado, ahí se cerró tu sesión.</p>
+                ? <p role="status" className="mt-5 rounded-md bg-caucho px-4 py-3 text-lg text-white">Cambiaste tu contraseña. Si tenías la app abierta en otro lado, ahí se cerró tu sesión.</p>
                 : <PasswordForm currentLabel="Contraseña actual" onDone={finish} />}
         </Dialog>
     );
@@ -41,7 +42,8 @@ export function PasswordDialog({ onSession, onClose }) {
 export function FirstPassword({ user, onSession, onLogout }) {
     return (
         <main className="mx-auto w-full max-w-md px-6 py-10">
-            <h1 className="text-3xl font-bold">Elegí tu contraseña</h1>
+            <Logo className="text-2xl" />
+            <h1 className="mt-8 text-3xl font-bold">Elegí tu contraseña</h1>
             <p className="mt-2 text-lg text-gris">Hola, {user.name}. Entraste con una contraseña temporal. Elegí una que sepas solo vos para empezar a usar la app.</p>
             <PasswordForm currentLabel="Contraseña temporal" onDone={onSession} />
             <button onClick={onLogout} className="mt-3 w-full rounded-md border border-gris py-3 text-lg hover:bg-white">Cerrar sesión</button>

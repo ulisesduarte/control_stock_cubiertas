@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-    --color-caucho: #212529; /* la cubierta: textos, menú y botones */
-    --color-franja: #f7c600; /* la franja pintada de una cubierta nueva: lo que está activo */
-    --color-taller: #eef0f2; /* fondo de las pantallas */
-    --color-gris: #59626b; /* textos secundarios */
-    --color-alerta: #b3261e; /* errores */
+    --color-caucho: #111111; /* la cubierta: textos, menú y botones */
+    --color-marca: #b01010; /* el rojo de Ruedas Corban: logo, entrada y sección abierta */
+    --color-taller: #f0f0f1; /* fondo de las pantallas */
+    --color-gris: #5e5e63; /* textos secundarios */
+    --color-alerta: #b01010; /* errores, pérdidas y lo que no se puede deshacer */
 
     /* Bahnschrift ya viene con Windows; en el resto usa la del sistema */
     --font-sans: Bahnschrift, "DIN Alternate", Roboto, system-ui, sans-serif;
@@ -20,4 +20,9 @@
     body { @apply bg-taller text-caucho; }
     button:not(:disabled) { cursor: pointer; }
     :focus-visible { outline: 3px solid var(--color-caucho); outline-offset: 2px; }
+    /* el menú se abre junto al botón que lo abrió; un navegador viejo lo muestra en el centro */
+    @supports (position-area: bottom) {
+        .user-menu { inset: auto; margin: 0.375rem 0; position-area: bottom span-left; }
+        @media (width >= 48rem) { .user-menu { position-area: top span-right; } }
+    }
 }

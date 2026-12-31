@@ -118,10 +118,13 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 
 | # | Paso | Estado | Commit |
 |---|---|---|---|
-| 1 | Contraseñas temporales, cambiar la propia y reactivar cuentas | ✅ | (hash en el próximo paso) |
-| 2 | Copias de seguridad de la base | pendiente | |
+| 1 | Contraseñas temporales, cambiar la propia y reactivar cuentas | ✅ | `ccd4f00` |
+| 2 | Copias de seguridad de la base | salteado por ahora | |
+| 2b | Identidad de Ruedas Corban: logo, colores y menú de usuario | ✅ | (hash en el próximo paso) |
 | 3 | Registro de errores en un archivo | pendiente | |
-| 4 | Publicarla o dejarla fija en la compu | pendiente | |
+| 4 | Que se pueda usar desde el celular | pendiente | |
+
+**Uso previsto:** dos personas, más desde el celular que desde la compu.
 
 **Cómo abrir la app:** hacen falta dos terminales, una con `npm run dev` en `server/` y otra con `npm run dev` en `client/`. Después, abrir `http://localhost:5173`. La primera vez, `npm install` en cada carpeta.
 
@@ -220,6 +223,9 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Pantallas** (`client/`): Vite le pasa al servidor lo que empieza con `/api`, así la pantalla no necesita saber su dirección. La sesión se guarda en `sessionStorage`: aguanta una recarga y se borra al cerrar la pestaña. El menú según el rol es solo comodidad; el permiso lo controla el servidor. La letra es Bahnschrift, que ya viene con Windows.
 - **Pantalla de Vender** (`Sell.jsx`): manda qué cubiertas y cuántas, nunca el precio, que lo pone el servidor. El total de la pantalla es un aviso; el resumen final muestra el que guardó el servidor. Si el servidor no responde, pide revisar el stock antes de repetir, para no vender dos veces.
 - **Límite de descuento:** el número está en `sale.service.js`, que es el que manda, y en `client/src/cart.js`, que solo avisa. Si cambia, cambiar los dos.
+- **Identidad de Ruedas Corban:** el logo es una cubierta abierta que forma una C, con la llanta en rojo (`client/public/logo.svg`; también es el ícono de la pestaña). Los colores están en `client/src/index.css`: rojo, negro, gris y blanco.
+- **El rojo tiene dos usos:** `marca` para la identidad (logo, entrada, sección abierta) y `alerta` para errores, pérdidas y lo que no se puede deshacer. Lo que salió bien va en negro, para que no parezca un error.
+- **Menú de usuario** (`UserMenu.jsx`): usa `popover`, que ya trae el navegador. El ícono es rojo para el dueño y gris para el empleado.
 - **Fechas en las pantallas** (`dates.js`): siempre en hora argentina, aunque la compu tenga otra zona horaria.
 - **Pantalla de Reportes** (`Reports.jsx`): solo muestra lo que calcula el servidor, así coincide con el Excel. El Excel baja las fechas elegidas y su resumen usa la misma división (semana, mes o año) que se ve en pantalla.
 - **`useApi.js` y `Period.jsx`:** pedir datos y elegir fechas, compartido por Ventas y Reportes. Los datos se muestran solo si son de las fechas elegidas.

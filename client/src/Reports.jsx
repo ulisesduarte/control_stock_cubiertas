@@ -74,7 +74,7 @@ function Summary({ total }) {
                 <span className={amount}>−</span>
                 <span>Te costaron <span className={amount}>{formatMoney(total.cost)}</span></span>
                 <span className={amount}>=</span>
-                <span className={`rounded-md px-4 py-2 ${lost ? "bg-alerta text-white" : "bg-franja text-caucho"}`}>
+                <span className={`rounded-md px-4 py-2 text-white ${lost ? "bg-alerta" : "bg-caucho"}`}>
                     {lost ? "Perdiste" : "Ganaste"} <span className="block text-4xl font-bold whitespace-nowrap">{formatMoney(total.profit)}</span>
                 </span>
             </p>

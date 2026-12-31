@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- una cubierta abierta que forma la C de Corban, con la llanta en rojo -->
+  <rect width="64" height="64" rx="13" fill="#111111"/>
+  <g fill="none" stroke="#fff">
+    <path d="M52.89 17.37A25.5 25.5 0 1 0 52.89 46.63" stroke-width="3.4" stroke-dasharray="4 2.58"/>
+    <path d="M47.56 21.1A19 19 0 1 0 47.56 42.9" stroke-width="10"/>
+  </g>
+  <g fill="none" stroke="#b01010">
+    <circle cx="32" cy="32" r="10.3" stroke-width="2.8"/>
+    <path d="M32 32V22M32 32L41.51 28.91M32 32L37.88 40.09M32 32L26.12 40.09M32 32L22.49 28.91" stroke-width="3.6"/>
+  </g>
+</svg>
