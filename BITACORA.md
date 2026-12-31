@@ -124,8 +124,9 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 | 3 | Registro de errores en un archivo | pendiente | |
 | 4a | Preparar la app para publicarla: una sola dirección, receta de Render e íconos para el celular | ✅ | `94b68e5` |
 | 4b | Base en Neon, en blanco y con el usuario dueño | ✅ | (sin código) |
-| 4b2 | Menú del celular en una sola barra desplegable | ✅ | (hash en el próximo paso) |
+| 4b2 | Menú del celular en una sola barra desplegable | ✅ | `f8ad0e6` |
 | 4c | Publicar en Render: https://ruedas-corban.onrender.com | ✅ | (sin código) |
+| 4d | Sacar el código de las cubiertas y avisar si están repetidas; Vender muestra todas sin buscar | ✅ | (hash en el próximo paso) |
 
 **Uso previsto:** dos personas, más desde el celular que desde la compu.
 
@@ -143,6 +144,7 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
   2. Anular después de un ingreso a otro precio recalcula el costo promedio (55.000 → 52.500).
   3. Sin stock suficiente, la venta se rechaza y no cambia nada (la transacción se deshace).
 - **Contraseñas** (`auth.test.js` y `permissions.test.js`): cambiarla pide la actual y cierra las otras sesiones; con una temporal no se usa ninguna ruta hasta elegir la propia; sirve solo la última temporal.
+- **Cubiertas** (`server/test/product.test.js`): no se carga dos veces la misma, salvo que la otra esté desactivada.
 - **Usuarios** (`server/test/user.test.js`): la contraseña se guarda cifrada y no sale en las respuestas; no se repiten emails.
 - **Login** (`server/test/auth.test.js`): el pase es válido y vence a las 12 h; clave incorrecta, email inexistente y usuario desactivado responden igual.
 - **Permisos** (`server/test/permissions.test.js`): cada ruta con cada rol, sin pase, y con pases vencidos o falsos. Al agregar una ruta, sumarla a la lista del test.
@@ -224,7 +226,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Rankings** (`getRanking` en `report.service.js`): el descuento es de toda la venta, así que se reparte entre los ítems en proporción a su precio. El último se lleva el resto, para que la suma dé igual que el resumen. Las marcas se juntan sin distinguir mayúsculas; un error de tipeo sigue apareciendo aparte. Las ventas sin cliente salen como "Cliente sin datos".
 - **Excel** (`excel.service.js`): sale de las mismas funciones que la planilla y el resumen, así que siempre coinciden. Los importes van como números y las fechas en hora argentina. Se usa `write-excel-file` y no `exceljs`, que sumaba 3 dependencias con fallas conocidas.
 - **Pantallas** (`client/`): Vite le pasa al servidor lo que empieza con `/api`, así la pantalla no necesita saber su dirección. La sesión se guarda en `sessionStorage`: aguanta una recarga y se borra al cerrar la pestaña. El menú según el rol es solo comodidad; el permiso lo controla el servidor. La letra es Bahnschrift, que ya viene con Windows.
-- **Pantalla de Vender** (`Sell.jsx`): manda qué cubiertas y cuántas, nunca el precio, que lo pone el servidor. El total de la pantalla es un aviso; el resumen final muestra el que guardó el servidor. Si el servidor no responde, pide revisar el stock antes de repetir, para no vender dos veces.
+- **Pantalla de Vender** (`Sell.jsx`): al entrar muestra todas las cubiertas, con las que no tienen stock al final, y el buscador las filtra. Manda qué cubiertas y cuántas, nunca el precio, que lo pone el servidor. El total de la pantalla es un aviso; el resumen final muestra el que guardó el servidor. Si el servidor no responde, pide revisar el stock antes de repetir, para no vender dos veces.
 - **Límite de descuento:** el número está en `sale.service.js`, que es el que manda, y en `client/src/cart.js`, que solo avisa. Si cambia, cambiar los dos.
 - **Publicación (Render + Neon, planes gratis):** Render corre la app y Neon guarda la base. En Render hay un solo programa: el servidor entrega también las pantallas ya armadas (`client/dist`). La receta está en `render.yaml`; las claves no van ahí.
 - **Dos bases separadas:** la app publicada usa Neon y empezó en blanco. La de la compu (`ruedas`) quedó con los datos de prueba y sirve para desarrollar: lo que se carga en una no aparece en la otra.
@@ -239,6 +241,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **`ListPage.jsx`:** la pantalla con buscador, lista y ventanas que comparten Cubiertas, Clientes y Usuarios. Cada sección le pasa sus propios componentes.
 - **Sesión vencida:** si el servidor responde 401, `api.js` avisa y `App.jsx` vuelve al login con un mensaje.
 - **Importes en los formularios** (`format.js`): se escriben como texto, `80.000` o `80.000,50`. Un campo numérico del navegador leería `80.000` como 80. `80.5` se rechaza porque no se sabe si son miles o centavos.
+- **Cubiertas sin código:** nadie lo escribe ni lo ve. La columna `sku` sigue en la base y Prisma la completa sola con un valor único. Lo que identifica a una cubierta es marca + modelo + medida: `createProduct` responde 409 si ya hay una activa igual, sin importar mayúsculas. Solo se controla al cargar, no al editar.
 - **Editar una cubierta** manda solo lo que cambió, para no pisar un costo que se actualizó mientras la ventana estaba abierta.
 - **401 y 403:** 401 = no sé quién sos (`requireAuth`). 403 = sé quién sos, pero no podés (`requireOwner`).
 - **404 antes que lista vacía:** el historial de un producto que no existe devuelve 404, no `[]`.

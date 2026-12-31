@@ -43,7 +43,7 @@ function ProductList({ items, isOwner, onOpen }) {
                     <tr key={p.id} className="border-t border-taller max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:p-3 lg:*:px-4 lg:*:py-3">
                         <td>
                             <span className="block text-xl font-bold whitespace-nowrap">{tireSize(p)}</span>
-                            {p.brand} {p.model} <span className="block text-sm text-gris">{TYPES[p.type]}, código {p.sku}</span>
+                            {p.brand} {p.model} <span className="block text-sm text-gris">{TYPES[p.type]}</span>
                         </td>
                         <td className="text-right text-xl font-semibold whitespace-nowrap">{formatMoney(p.salePrice)}</td>
                         {isOwner && <td className="whitespace-nowrap text-gris lg:text-right"><span className="lg:hidden">Costo </span>{formatMoney(p.costPrice)}</td>}
@@ -71,8 +71,7 @@ function ProductFields({ product }) {
             <IntegerField label="Ancho" name="width" max="999" placeholder="205" defaultValue={product?.width} className="col-span-2" />
             <IntegerField label="Perfil" name="aspectRatio" max="99" placeholder="55" defaultValue={product?.aspectRatio} className="col-span-2" />
             <IntegerField label="Rodado" name="rimSize" max="99" placeholder="16" defaultValue={product?.rimSize} className="col-span-2" />
-            <Select label="Tipo" name="type" options={TYPES} defaultValue={product?.type} className="col-span-3" />
-            <Field label="Código" name="sku" defaultValue={product?.sku} hint="Uno distinto para cada cubierta" className="col-span-3" />
+            <Select label="Tipo" name="type" options={TYPES} defaultValue={product?.type} className="col-span-6" />
             <MoneyField label="Costo" name="costPrice" defaultValue={product && formatAmount(product.costPrice)} hint="Lo que pagaste cada una" className="col-span-3" />
             <MoneyField label="Precio de venta" name="salePrice" defaultValue={product && formatAmount(product.salePrice)} className="col-span-3" />
         </div>
@@ -80,7 +79,6 @@ function ProductFields({ product }) {
 }
 
 const readProduct = (fields) => ({
-    sku: fields.sku.trim(),
     brand: fields.brand.trim(),
     model: fields.model.trim(),
     type: fields.type,
@@ -91,15 +89,9 @@ const readProduct = (fields) => ({
     salePrice: parseMoney(fields.salePrice),
 });
 
-// 409 = el código ya existe; puede ser de una desactivada, que no aparece en la lista
-const saveProduct = (path, options) =>
-    api(path, options).catch((err) => {
-        throw err.status === 409 ? new Error("Ya hay una cubierta con ese código, quizás una desactivada. Usá otro.") : err;
-    });
-
 function NewProduct({ onClose, onDone }) {
     const submit = async (fields) => {
-        const product = await saveProduct("/products", { method: "POST", body: { ...readProduct(fields), stock: Number(fields.stock) } });
+        const product = await api("/products", { method: "POST", body: { ...readProduct(fields), stock: Number(fields.stock) } });
         onDone(`Cargaste ${tireName(product)}.`);
     };
     return (
@@ -125,7 +117,7 @@ function ManageProduct({ item: product, onClose, onDone }) {
         // manda solo lo que cambió: si no, pisaría un costo que se actualizó mientras la ventana estaba abierta
         const changes = Object.entries(readProduct(fields)).filter(([key, value]) => String(value) !== String(typeof value === "number" ? Number(product[key]) : product[key]));
         if (changes.length === 0) throw new Error("No cambiaste ningún dato.");
-        onDone(`Guardaste los cambios de ${tireName(await saveProduct(path, { method: "PATCH", body: Object.fromEntries(changes) }))}.`);
+        onDone(`Guardaste los cambios de ${tireName(await api(path, { method: "PATCH", body: Object.fromEntries(changes) }))}.`);
     };
     const fixStock = async (fields) => {
         const body = { quantity: Number(fields.quantity) * Number(fields.sign), reason: fields.reason };

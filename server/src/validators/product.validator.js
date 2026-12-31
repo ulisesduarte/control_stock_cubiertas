@@ -2,7 +2,6 @@ import { z } from "zod";
 
 //un objeto que define la estructura y las reglas de validacion de los datos de entrada
 export const  baseFields = {
-    sku: z.string().trim().min(1),
     brand: z.string().trim().min(1),
     model: z.string().trim().min(1),
     width: z.number().int().positive(),

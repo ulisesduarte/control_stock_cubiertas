@@ -4,11 +4,11 @@ import { formatAmount, MONEY_PATTERN, parseMoney } from "../src/format.js";
 import { searchTires } from "../src/tires.js";
 
 const tires = [
-    { sku: "A1", brand: "Michelin", model: "Primacy 4", width: 205, aspectRatio: 55, rimSize: 16 },
-    { sku: "B2", brand: "Pirelli", model: "Cinturato P1", width: 195, aspectRatio: 65, rimSize: 15 },
-    { sku: "C3", brand: "Fate", model: "Prestivá", width: 205, aspectRatio: 60, rimSize: 16 },
+    { id: "A1", brand: "Michelin", model: "Primacy 4", width: 205, aspectRatio: 55, rimSize: 16 },
+    { id: "B2", brand: "Pirelli", model: "Cinturato P1", width: 195, aspectRatio: 65, rimSize: 15 },
+    { id: "C3", brand: "Fate", model: "Prestivá", width: 205, aspectRatio: 60, rimSize: 16 },
 ];
-const find = (query) => searchTires(tires, query).map((t) => t.sku).join(" ");
+const find = (query) => searchTires(tires, query).map((t) => t.id).join(" ");
 
 test("busca por medida, marca o modelo, como lo escriba la persona", () => {
     for (const query of ["205/55 R16", "205 55 16", "205/55r16", "205-55-R16", "michelin 205", "PRIMACY"]) assert.equal(find(query), "A1", query);

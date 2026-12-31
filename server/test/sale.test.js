@@ -19,7 +19,7 @@ after(() => prisma.$disconnect());
 
 const newProduct = (stock, costPrice) =>
     createProduct({
-        sku: "TEST-205-55-16", brand: "Marca", model: "Modelo",
+        brand: "Marca", model: "Modelo",
         width: 205, aspectRatio: 55, rimSize: 16, type: "AUTO",
         costPrice, salePrice: 80000, stock,
     }, owner);

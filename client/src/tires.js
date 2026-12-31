@@ -8,5 +8,5 @@ const tireWords = (text) => words(text.replace(/(?<![a-z])r(?=\d)/gi, " "));
 
 export const searchTires = (products, query) => {
     const wanted = tireWords(query);
-    return products.filter((p) => matches(wanted, tireWords(`${p.brand} ${p.model} ${p.sku} ${tireSize(p)}`)));
+    return products.filter((p) => matches(wanted, tireWords(`${p.brand} ${p.model} ${tireSize(p)}`)));
 };

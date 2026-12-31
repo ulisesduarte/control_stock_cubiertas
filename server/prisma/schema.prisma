@@ -20,7 +20,7 @@ enum ProductType {
 
 model Product {
   id          Int         @id @default(autoincrement())
-  sku         String      @unique
+  sku         String      @unique @default(uuid()) // interno: nadie lo escribe ni lo ve
   brand       String
   model       String
   width       Int

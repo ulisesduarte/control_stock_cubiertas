@@ -172,7 +172,7 @@ export const getSaleById = async (id) => {
             items: {
                 include: {
                     product: {
-                        select: { sku: true, brand: true, model: true, width: true, aspectRatio: true, rimSize: true },
+                        select: { brand: true, model: true, width: true, aspectRatio: true, rimSize: true },
                     },
                 },
             },

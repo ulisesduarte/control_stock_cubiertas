@@ -40,7 +40,11 @@ export default function Sell({ isOwner }) {
         setReceipt(null);
         setCart(addToCart(cart, product));
         setQuery("");
-        ticket.current.focus(); // en el celular también baja hasta la venta
+        // en el celular baja hasta la venta; espera a que esté dibujada, si no todavía es chica y no baja
+        setTimeout(() => {
+            ticket.current?.focus({ preventScroll: true });
+            ticket.current?.scrollIntoView({ block: "nearest" });
+        });
     };
 
     const totals = saleTotals(cart, discount, isOwner);
@@ -69,7 +73,8 @@ export default function Sell({ isOwner }) {
         }
     };
 
-    const found = products && query.trim() ? searchTires(products, query) : [];
+    // sin nada escrito están todas; las que no tienen stock van al final
+    const found = searchTires(products ?? [], query).sort((a, b) => (b.stock > 0) - (a.stock > 0));
 
     return (
         <>
@@ -84,14 +89,16 @@ export default function Sell({ isOwner }) {
                 <section aria-label="Elegir cubiertas" className="min-w-0">
                     <Field label="Buscar por medida, marca o modelo" type="search" required={false} placeholder="205 55 16" value={query} onChange={(e) => setQuery(e.target.value)} />
                     {found.length > 0 && <Results items={found} onAdd={add} />}
-                    {products && query.trim() && found.length === 0 && (
-                        <p className="mt-4 text-lg text-gris">Nada coincide con “{query}”. Probá solo con la medida o solo con la marca.</p>
+                    {found.length === 0 && !error && (
+                        <p className="mt-4 text-lg text-gris">
+                            {!products ? "Cargando…" : query.trim() ? `Nada coincide con “${query}”. Probá solo con la medida o solo con la marca.` : "Todavía no hay cubiertas cargadas."}
+                        </p>
                     )}
                 </section>
 
-                <section ref={ticket} tabIndex={-1} aria-labelledby="ticket" className="min-w-0 rounded-lg bg-white p-5 outline-none">
+                <section ref={ticket} tabIndex={-1} aria-labelledby="ticket" className="min-w-0 scroll-mt-18 rounded-lg bg-white p-5 outline-none">
                     <h2 id="ticket" className="text-xl font-bold">Esta venta</h2>
-                    {cart.length === 0 ? <p className="mt-2 text-gris">Buscá una cubierta y agregala para empezar.</p> : (
+                    {cart.length === 0 ? <p className="mt-2 text-gris">Agregá una cubierta para empezar.</p> : (
                         <Form button="Confirmar venta" onSubmit={sell}>
                             {/* Enter en un campo enviaría el formulario y registraría la venta sin querer */}
                             <div onKeyDown={(e) => e.key === "Enter" && e.target.tagName === "INPUT" && e.preventDefault()} className="space-y-5">
@@ -136,9 +143,10 @@ export default function Sell({ isOwner }) {
     );
 }
 
+// la lista se desliza adentro de su cuadro: así "Esta venta" queda a mano aunque haya muchas cubiertas
 function Results({ items, onAdd }) {
     return (
-        <ul className="mt-4 rounded-lg bg-white">
+        <ul className="mt-4 max-h-[60dvh] overflow-y-auto rounded-lg bg-white">
             {items.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 border-t border-taller p-4 first:border-0">
                     <div className="min-w-0">

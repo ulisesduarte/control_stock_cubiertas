@@ -16,7 +16,7 @@ beforeEach(async () => {
     await prisma.$executeRaw`TRUNCATE "StockMovement", "SaleItem", "Sale", "Customer", "Product", "User" RESTART IDENTITY CASCADE`;
     owner = await prisma.user.create({ data: { name: "Persona A", email: "a@prueba.test", passwordHash: "-", role: "DUENO" } });
     product = await createProduct({
-        sku: "TEST-1", brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
+        brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
         type: "AUTO", costPrice: 50000, salePrice: 80000, stock: 20,
     }, owner);
 });
@@ -94,12 +94,12 @@ test("el reporte por períodos valida la agrupación y las fechas", () => {
 });
 
 test("rankings: agrupan bien, reparten el descuento y suman lo mismo que el resumen", async () => {
-    const other = (sku, brand, salePrice) => createProduct({
-        sku, brand, model: "Otro", width: 185, aspectRatio: 65, rimSize: 15,
+    const other = (brand, salePrice) => createProduct({
+        brand, model: "Otro", width: 185, aspectRatio: 65, rimSize: 15,
         type: "AUTO", costPrice: 10000, salePrice, stock: 20,
     }, owner);
-    const sameBrand = await other("TEST-2", "MARCA", 40000); // misma marca escrita distinto
-    const free = await other("TEST-3", "Otra  Marca", 0); // regalo: no tiene que romper la cuenta
+    const sameBrand = await other("MARCA", 40000); // misma marca escrita distinto
+    const free = await other("Otra  Marca", 0); // regalo: no tiene que romper la cuenta
     const customer = await prisma.customer.create({ data: { name: "Cliente", type: "GOMERIA" } });
     const sell = (paymentMethod, discount, items, customerId) =>
         createSale({ paymentMethod, discount, customerId, items: items.map(([p, quantity]) => ({ productId: p.id, quantity })) }, owner);
@@ -114,9 +114,9 @@ test("rankings: agrupan bien, reparten el descuento y suman lo mismo que el resu
     const short = (rows) => rows.map((r) => [r.name, r.sales, r.units, r.revenue, r.profit]);
 
     assert.deepEqual(short(await ranking("product")), [
-        ["MARCA Otro 185/65 R15 (TEST-2)", 2, 3, "116666.67", "86666.67"],
-        ["Marca Modelo 205/55 R16 (TEST-1)", 1, 1, "73333.33", "23333.33"],
-        ["Otra  Marca Otro 185/65 R15 (TEST-3)", 1, 1, "0", "-10000"],
+        ["MARCA Otro 185/65 R15", 2, 3, "116666.67", "86666.67"],
+        ["Marca Modelo 205/55 R16", 1, 1, "73333.33", "23333.33"],
+        ["Otra  Marca Otro 185/65 R15", 1, 1, "0", "-10000"],
     ]);
     assert.deepEqual(short(await ranking("brand")), [["MARCA", 2, 4, "190000", "110000"], ["OTRA MARCA", 1, 1, "0", "-10000"]]);
     assert.deepEqual(short(await ranking("paymentMethod")), [["TARJETA", 1, 3, "80000", "50000"], ["EFECTIVO", 1, 2, "110000", "50000"]]);
@@ -149,7 +149,7 @@ const readSheet = (file, number) => {
 
 test("la planilla y el Excel muestran lo mismo, con importes como números y hora argentina", async () => {
     const second = await createProduct({
-        sku: "TEST-2", brand: "Marca", model: "Otro", width: 185, aspectRatio: 65, rimSize: 15,
+        brand: "Marca", model: "Otro", width: 185, aspectRatio: 65, rimSize: 15,
         type: "AUTO", costPrice: 10000, salePrice: 40000, stock: 20,
     }, owner);
     const customer = await prisma.customer.create({ data: { name: "=1+1" } }); // tiene que quedar como texto, no como fórmula
@@ -174,8 +174,8 @@ test("la planilla y el Excel muestran lo mismo, con importes como números y hor
     const [headers, ...rows] = readSheet(file, 1);
     assert.equal(headers.length, 12);
     assert.deepEqual(rows, [
-        [sale.id, 46387.75, "=1+1", "Marca Modelo 205/55 R16 (TEST-1)", 1, 80000, 6666.67, 73333.33, "TARJETA", "Persona A", 50000, 23333.33],
-        [sale.id, 46387.75, "=1+1", "Marca Otro 185/65 R15 (TEST-2)", 1, 40000, 3333.33, 36666.67, "TARJETA", "Persona A", 10000, 26666.67],
+        [sale.id, 46387.75, "=1+1", "Marca Modelo 205/55 R16", 1, 80000, 6666.67, 73333.33, "TARJETA", "Persona A", 50000, 23333.33],
+        [sale.id, 46387.75, "=1+1", "Marca Otro 185/65 R15", 1, 40000, 3333.33, 36666.67, "TARJETA", "Persona A", 10000, 26666.67],
     ]); // 46387,75 es el 31/12/2026 a las 18:00: Excel cuenta días desde 1900
     assert.deepEqual(readSheet(file, 2).slice(1), [
         [46357, 1, 2, 10000, 110000, 60000, 50000], ["Total", 1, 2, 10000, 110000, 60000, 50000],

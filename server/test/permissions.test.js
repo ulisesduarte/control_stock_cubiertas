@@ -161,7 +161,7 @@ test("nadie puede desactivar su propia cuenta", async () => {
 
 test("el límite de descuento usa el rol del pase, no lo que manda la persona", async () => {
     const product = await prisma.product.create({ data: {
-        sku: "TEST-1", brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
+        brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
         type: "AUTO", costPrice: 50000, salePrice: 80000, stock: 5,
     } });
     const sale = { paymentMethod: "EFECTIVO", discount: 20000, items: [{ productId: product.id, quantity: 1 }], role: "DUENO" };
@@ -175,7 +175,7 @@ test("el límite de descuento usa el rol del pase, no lo que manda la persona", 
 test("cada venta y movimiento guarda a la persona del pase, aunque manden otro userId", async () => {
     const asOwner = (method, path, body) => call(method, path, tokenFor(owner), body);
     const { body: product } = await asOwner("POST", "/api/products", {
-        sku: "TEST-1", brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
+        brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
         type: "AUTO", costPrice: 50000, salePrice: 80000, stock: 5,
     });
     const path = `/api/products/${product.id}`;
@@ -203,7 +203,7 @@ test("cada venta y movimiento guarda a la persona del pase, aunque manden otro u
 
 test("el empleado no recibe costos en ninguna ruta, y la venta los guarda igual", async () => {
     const product = await prisma.product.create({ data: {
-        sku: "TEST-1", brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
+        brand: "Marca", model: "Modelo", width: 205, aspectRatio: 55, rimSize: 16,
         type: "AUTO", costPrice: 51234, salePrice: 80000, stock: 5,
     } });
     const customer = await prisma.customer.create({ data: { name: "Cliente" } });

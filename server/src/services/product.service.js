@@ -14,6 +14,19 @@ export const listProducts = async() => {
 
 //crear un producto
 export const createProduct = async(data, user) => {
+    // la misma cubierta dos veces partiría el stock en dos; las desactivadas no cuentan, porque no se pueden volver a activar
+    const { brand, model, width, aspectRatio, rimSize } = data;
+    const repeated = await prisma.product.findFirst({
+        where: {
+            active: true, width, aspectRatio, rimSize,
+            brand: { equals: brand, mode: "insensitive" },
+            model: { equals: model, mode: "insensitive" },
+        },
+    });
+    if(repeated){
+        throw new AppError("Esa cubierta ya está cargada. Buscala en la lista y sumale stock.", 409);
+    }
+
     //devuelve el producto creado y si el stock es mayor a 0, crea un movimiento de stock inicial
     return prisma.product.create({
         data: {

@@ -14,7 +14,7 @@ const findSales = (range) =>
                 orderBy: { id: "asc" },
                 select: {
                     quantity: true, unitPrice: true, unitCost: true,
-                    product: { select: { sku: true, brand: true, model: true, width: true, aspectRatio: true, rimSize: true } },
+                    product: { select: { brand: true, model: true, width: true, aspectRatio: true, rimSize: true } },
                 },
             },
         },
@@ -72,7 +72,7 @@ export const listPeriods = async ({ group, ...range }) => {
 };
 
 const NO_CUSTOMER = "Cliente sin datos";
-const productName = (p) => `${p.brand} ${p.model} ${p.width}/${p.aspectRatio} R${p.rimSize} (${p.sku})`;
+const productName = (p) => `${p.brand} ${p.model} ${p.width}/${p.aspectRatio} R${p.rimSize}`;
 
 // cuánto se cobró por cada ítem. El descuento es de toda la venta: se reparte en proporción al precio.
 // se va restando lo ya repartido, así el último se lleva el resto y no se pierde ningún centavo
