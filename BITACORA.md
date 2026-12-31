@@ -120,9 +120,10 @@ registra ventas (forma de pago, cliente) y permite calcular ganancias por perío
 |---|---|---|---|
 | 1 | Contraseñas temporales, cambiar la propia y reactivar cuentas | ✅ | `ccd4f00` |
 | 2 | Copias de seguridad de la base | salteado por ahora | |
-| 2b | Identidad de Ruedas Corban: logo, colores y menú de usuario | ✅ | (hash en el próximo paso) |
+| 2b | Identidad de Ruedas Corban: logo, colores y menú de usuario | ✅ | `871d81f` |
 | 3 | Registro de errores en un archivo | pendiente | |
-| 4 | Que se pueda usar desde el celular | pendiente | |
+| 4a | Preparar la app para publicarla: una sola dirección, receta de Render e íconos para el celular | ✅ | (hash en el próximo paso) |
+| 4b | Crear las cuentas de Neon y Render, copiar los datos y publicar | pendiente | |
 
 **Uso previsto:** dos personas, más desde el celular que desde la compu.
 
@@ -223,6 +224,8 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Pantallas** (`client/`): Vite le pasa al servidor lo que empieza con `/api`, así la pantalla no necesita saber su dirección. La sesión se guarda en `sessionStorage`: aguanta una recarga y se borra al cerrar la pestaña. El menú según el rol es solo comodidad; el permiso lo controla el servidor. La letra es Bahnschrift, que ya viene con Windows.
 - **Pantalla de Vender** (`Sell.jsx`): manda qué cubiertas y cuántas, nunca el precio, que lo pone el servidor. El total de la pantalla es un aviso; el resumen final muestra el que guardó el servidor. Si el servidor no responde, pide revisar el stock antes de repetir, para no vender dos veces.
 - **Límite de descuento:** el número está en `sale.service.js`, que es el que manda, y en `client/src/cart.js`, que solo avisa. Si cambia, cambiar los dos.
+- **Publicación (Render + Neon, planes gratis):** Render corre la app y Neon guarda la base. En Render hay un solo programa: el servidor entrega también las pantallas ya armadas (`client/dist`). La receta está en `render.yaml`; las claves no van ahí.
+- **Orden para publicar:** primero la base con los datos copiados y después Render, porque al publicarse aplica las migraciones y crearía las tablas vacías.
 - **Identidad de Ruedas Corban:** el logo es una cubierta abierta que forma una C, con la llanta en rojo (`client/public/logo.svg`; también es el ícono de la pestaña). Los colores están en `client/src/index.css`: rojo, negro, gris y blanco.
 - **El rojo tiene dos usos:** `marca` para la identidad (logo, entrada, sección abierta) y `alerta` para errores, pérdidas y lo que no se puede deshacer. Lo que salió bien va en negro, para que no parezca un error.
 - **Menú de usuario** (`UserMenu.jsx`): usa `popover`, que ya trae el navegador. El ícono es rojo para el dueño y gris para el empleado.
@@ -243,7 +246,7 @@ Todo lo que empieza con `/api` pide el encabezado `Authorization: Bearer <token>
 - **Reactivar cubiertas y clientes:** desde la app no se puede.
 - **Combustible de las entregas (futura actualización):** es el único gasto del negocio; no hay alquiler ni sueldos. Idea: registrar cada viaje, aparte de las ventas, y calcular km ÷ km por litro × precio del litro, guardando el precio de ese día. Hasta entonces, `profit` no lo descuenta.
 - **A evaluar si el negocio lo necesita:** proveedores y compras con factura, pagos combinados (una parte en efectivo y otra con transferencia), cuenta corriente (fiado), buscar por medida (205/55 R16), normalizar marcas, motivo de la anulación, anulación parcial.
-- **Al publicar (Fase 8):** poner la dirección real del frontend en `CORS_ORIGIN` y configurar `trust proxy`. Sin eso, detrás de un proxy todos comparten la misma IP y el límite de login los frenaría a todos juntos.
+- **Después de publicar:** comprobar `TRUST_PROXY` (cuántos intermediarios hay delante de la app). Si está mal, el límite de login frena a todos juntos o se puede saltear.
 - **Prisma 8:** evaluar la actualización, que corrige las 4 dependencias con fallas.
 - **Paginación** en listados (marcado con `shortcut:`).
 - **Horario de verano:** si Argentina lo vuelve a usar, cambiar `AR_OFFSET` en `sale.service.js`.

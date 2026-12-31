@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -14,11 +15,16 @@ import { requireAuth, requireOwnPassword, hideCosts } from "./middlewares/auth.j
 
 const app = express();
 
+//publicada, los pedidos llegan por intermediarios: esto recupera la IP de cada persona, que usa el límite de login
+if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY));
+
 //encabezados de seguridad para el navegador
 app.use(helmet());
 //desde un navegador, solo la página del frontend puede usar la app (por defecto, la dirección de Vite)
 // con || y no ??: si CORS_ORIGIN quedara vacío, cors dejaría pasar a cualquier página
 app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
+//las pantallas ya armadas (npm run build en client/); mientras se desarrolla las muestra Vite
+app.use(express.static(fileURLToPath(new URL("../../client/dist", import.meta.url))));
 //permite que el servidor reciba datos en formato JSON
 app.use(express.json());
 

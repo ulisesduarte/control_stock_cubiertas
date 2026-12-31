@@ -1,0 +1,21 @@
+# receta para publicar la app en Render: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: ruedas-corban
+    runtime: node
+    plan: free
+    region: virginia # cerca de la base de Neon
+    buildCommand: >-
+      npm ci --prefix client && npm run build --prefix client &&
+      npm ci --prefix server && cd server && npx prisma generate && npx prisma migrate deploy
+    startCommand: npm start --prefix server
+    healthCheckPath: / # no /health: consulta la base y no la dejaría descansar
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.0
+      - key: DATABASE_URL
+        sync: false # se carga a mano en Render, nunca acá
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: 3 # intermediarios delante de la app; Render no lo documenta, comprobarlo después de publicar
