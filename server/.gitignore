@@ -6,3 +6,6 @@ node_modules
 
 # base solo para tests (tiene la contraseña: no se sube)
 .env.test
+
+# dirección de la base de Neon (tiene la contraseña: no se sube)
+.env.neon
